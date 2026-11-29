@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#090d16">
     <title>Nutrición</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -75,7 +75,7 @@
         <!-- VISTA 1: DIARIO -->
         <section id="view-diary" class="space-y-3">
             
-            <!-- TARJETA RESUMEN SUPERIOR (Estilo captura: Presupuesto / Comida / Watch / Neto / Restante) -->
+            <!-- TARJETA RESUMEN SUPERIOR -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-md">
                 <div class="flex justify-between items-center mb-1.5">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Balance Calórico</span>
@@ -91,7 +91,7 @@
                     <div id="kcalBar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
                 </div>
 
-                <!-- 5 columnas numéricas inspiradas en la imagen -->
+                <!-- 5 columnas numéricas -->
                 <div class="grid grid-cols-5 gap-1 text-center pb-3 border-b border-slate-800/90">
                     <div>
                         <div class="text-[9px] uppercase text-slate-400 font-semibold">Objetivo</div>
@@ -148,16 +148,14 @@
             </div>
 
             <!-- CONTENEDOR DE LAS 5 TARJETAS DE COMIDAS -->
-            <div id="mealsContainer" class="space-y-3">
-                <!-- Desayuno, Almuerzo, Comida, Merienda, Cena se renderizan aquí -->
-            </div>
+            <div id="mealsContainer" class="space-y-3"></div>
 
         </section>
 
         <!-- VISTA 2: BASE DE DATOS DE ALIMENTOS -->
         <section id="view-foods" class="hidden space-y-3">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-                <h2 class="text-sm font-bold text-white mb-3">Nuevo Alimento (valores por 100g / 100ml)</h2>
+                <h2 class="text-sm font-bold text-white mb-3">Nuevo Alimento (por 100g / 100ml)</h2>
                 <div class="space-y-2.5">
                     <input type="text" id="newFoodName" placeholder="Nombre y marca (ej. Yogur Proteína Hacendado)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
                     <div class="grid grid-cols-4 gap-2">
@@ -214,7 +212,7 @@
 
     </main>
 
-    <!-- MODAL 1: AÑADIR ALIMENTO A UNA TOMA ESPECÍFICA -->
+    <!-- MODAL 1: AÑADIR ALIMENTO A UNA TOMA -->
     <div id="addFoodModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-end justify-center">
         <div class="bg-slate-900 border-t border-slate-700 w-full max-w-md rounded-t-3xl p-5 pb-8 space-y-4">
             <div class="flex justify-between items-center">
@@ -263,9 +261,7 @@
             
             <p class="text-xs text-slate-400">Configura calorías y gramos de macros para días de entreno y descanso en cada fase.</p>
             
-            <div id="targetsConfigContainer" class="space-y-3.5">
-                <!-- Generado por JS -->
-            </div>
+            <div id="targetsConfigContainer" class="space-y-3.5"></div>
 
             <button onclick="saveTargetsConfig()" class="w-full py-3.5 bg-sky-500 active:bg-sky-600 text-slate-950 font-bold rounded-xl text-sm">
                 Guardar Cambios
@@ -273,7 +269,7 @@
         </div>
     </div>
 
-    <!-- BARRA DE NAVEGACIÓN INFERIOR (3 PESTAÑAS) -->
+    <!-- BARRA DE NAVEGACIÓN INFERIOR -->
     <nav class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 flex justify-around items-center pt-2 pb-safe z-30" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
         <button onclick="switchTab('diary')" id="nav-diary" class="flex-1 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold nav-active">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
@@ -290,7 +286,6 @@
     </nav>
 
     <script>
-        // --- CONFIGURACIÓN DE COMIDAS ---
         const MEAL_TYPES = [
             { id: 'desayuno', label: 'Desayuno', icon: '🌅' },
             { id: 'almuerzo', label: 'Almuerzo', icon: '🥪' },
@@ -347,7 +342,6 @@
                     items: []
                 };
             }
-            // Migración por si hay items antiguos sin campo 'meal'
             appLogs[dateStr].items.forEach(item => {
                 if (!item.meal) item.meal = 'desayuno';
             });
@@ -360,7 +354,6 @@
             localStorage.setItem('mt_phase', currentPhase);
         }
 
-        // --- NAVEGACIÓN ---
         function switchTab(tabName) {
             ['diary', 'foods', 'calendar'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.add('hidden');
@@ -408,7 +401,6 @@
             renderDiary();
         }
 
-        // --- RENDERIZADO DIARIO Y LAS 5 TARJETAS ---
         function renderAll() {
             const todayStr = new Date().toISOString().split('T')[0];
             const dateObj = new Date(selectedDate + 'T12:00:00');
@@ -423,7 +415,6 @@
             const dayTypeKey = dayData.isTrainingDay ? 'train' : 'rest';
             const target = targetsConfig[currentPhase][dayTypeKey];
 
-            // Botón Entreno / Descanso
             const toggleBtn = document.getElementById('dayTypeToggle');
             if (dayData.isTrainingDay) {
                 toggleBtn.className = "flex items-center justify-center gap-1.5 text-xs font-bold rounded-lg px-2.5 py-1.5 bg-sky-500/20 text-sky-400 border border-sky-500/40";
@@ -433,7 +424,6 @@
                 toggleBtn.innerHTML = "🛋️ Día de Descanso";
             }
 
-            // Totales del día
             let totals = { kcal: 0, pro: 0, carb: 0, fat: 0 };
             dayData.items.forEach(item => {
                 totals.kcal += item.kcal;
@@ -446,7 +436,6 @@
             document.getElementById('targetKcal').innerText = target.kcal;
             document.getElementById('totalKcal').innerText = eatenKcal;
 
-            // Apple Watch y Neto
             const watchInput = document.getElementById('watchBurnInput');
             watchInput.value = dayData.watchBurn || '';
             const watchDisplay = document.getElementById('watchDisplay');
@@ -461,7 +450,6 @@
                 netDisplay.innerText = eatenKcal;
             }
 
-            // Restante / Excedido
             const diffKcal = target.kcal - eatenKcal;
             const remLabel = document.getElementById('remLabel');
             const remBadge = document.getElementById('remainingBadge');
@@ -481,7 +469,6 @@
 
             kcalBar.style.width = `${Math.min(100, (totals.kcal / target.kcal) * 100)}%`;
 
-            // Macros
             document.getElementById('totalPro').innerText = Math.round(totals.pro);
             document.getElementById('targetPro').innerText = target.pro;
             document.getElementById('totalCarb').innerText = Math.round(totals.carb);
@@ -493,12 +480,10 @@
             document.getElementById('carbBar').style.width = `${Math.min(100, (totals.carb / target.carb) * 100)}%`;
             document.getElementById('fatBar').style.width = `${Math.min(100, (totals.fat / target.fat) * 100)}%`;
 
-            // Renderizar las 5 Tarjetas de Comidas
             const mealsContainer = document.getElementById('mealsContainer');
             mealsContainer.innerHTML = '';
 
             MEAL_TYPES.forEach(meal => {
-                // Filtrar alimentos de esta toma conservando su índice original en dayData.items
                 const mealItems = dayData.items
                     .map((item, idx) => ({ ...item, originalIndex: idx }))
                     .filter(item => item.meal === meal.id);
@@ -544,15 +529,12 @@
                                 +
                             </button>
                         </div>
-                        <div>
-                            ${itemsHtml}
-                        </div>
+                        <div>${itemsHtml}</div>
                     </div>
                 `;
             });
         }
 
-        // --- MODAL AÑADIR ALIMENTO ---
         function openAddFoodModal(mealId) {
             activeMealToAdd = mealId;
             const mealObj = MEAL_TYPES.find(m => m.id === mealId);
@@ -618,7 +600,6 @@
             renderDiary();
         }
 
-        // --- BASE DE DATOS ALIMENTOS ---
         function addCustomFood() {
             const name = document.getElementById('newFoodName').value.trim();
             const kcal = parseFloat(document.getElementById('newFoodKcal').value);
@@ -669,7 +650,6 @@
             }
         }
 
-        // --- CALENDARIO ---
         function changeCalendarMonth(delta) {
             calendarViewDate.setMonth(calendarViewDate.getMonth() + delta);
             renderCalendar();
@@ -724,7 +704,6 @@
             renderAll();
         }
 
-        // --- MODAL OBJETIVOS (BOTÓN ENGRANAJE) ---
         function openSettingsModal() {
             renderSettingsForm();
             document.getElementById('settingsModal').classList.remove('hidden');
@@ -769,7 +748,7 @@
                                 <input type="number" id="cfg_${p.key}_rest_kcal" value="${tRest.kcal}" class="bg-slate-900 border border-slate-700 p-1.5 rounded-lg text-center font-bold">
                                 <input type="number" id="cfg_${p.key}_rest_pro" value="${tRest.pro}" class="bg-slate-900 border border-slate-700 p-1.5 rounded-lg text-center text-rose-400 font-bold">
                                 <input type="number" id="cfg_${p.key}_rest_carb" value="${tRest.carb}" class="bg-slate-900 border border-slate-700 p-1.5 rounded-lg text-center text-amber-400 font-bold">
-                                <input type="number" id="cfg_${p.key}_rest_fat" value="${tRest.fat}" class="bg-slate-900 border border-slate-700 p-1.5 rounded-lg text-center text-emerald-400 font-bold">
+                                <input type="number" id="pkg_${p.key}_rest_fat" value="${tRest.fat}" class="bg-slate-900 border border-slate-700 p-1.5 rounded-lg text-center text-emerald-400 font-bold" id="cfg_${p.key}_rest_fat">
                             </div>
                         </div>
                     </div>
