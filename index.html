@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+    <title>MacroTrack Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Ocultar flechas en inputs numéricos */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        .tab-active {
+            color: #38bdf8;
+            border-top: 2px solid #38bdf8;
+        }
+    </style>
+</head>
+<body class="pb-24 select-none">
+
+    <!-- HEADER / SELECTOR DE FECHA Y FASE -->
+    <header class="sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+        <div class="flex justify-between items-center mb-3">
+            <div>
+                <h1 class="text-lg font-bold tracking-tight text-white">MacroTrack <span class="text-sky-400 text-xs font-mono uppercase">v1.0</span></h1>
+                <p id="currentDateDisplay" class="text-xs text-slate-400 capitalize"></p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="changeDate(-1)" class="p-2 bg-slate-800 rounded-lg text-slate-300 active:bg-slate-700">&lt;</button>
+                <button onclick="resetToToday()" class="px-2.5 py-1.5 bg-slate-800 rounded-lg text-xs font-medium text-sky-400">Hoy</button>
+                <button onclick="changeDate(1)" class="p-2 bg-slate-800 rounded-lg text-slate-300 active:bg-slate-700">&gt;</button>
+            </div>
+        </div>
+
+        <!-- Selector de Fase y Tipo de Día -->
+        <div class="grid grid-cols-2 gap-2">
+            <select id="phaseSelector" onchange="updateSettings()" class="bg-slate-800 border border-slate-700 text-white text-xs rounded-lg p-2 font-medium focus:outline-none focus:border-sky-500">
+                <option value="deficit">Fase: Déficit</option>
+                <option value="maintenance">Fase: Mantenimiento</option>
+                <option value="surplus">Fase: Superávit</option>
+            </select>
+
+            <button id="dayTypeToggle" onclick="toggleDayType()" class="flex items-center justify-center gap-1.5 text-xs font-semibold rounded-lg p-2 transition-colors border">
+                <!-- Se rellena por JS -->
+            </button>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="p-4 max-w-md mx-auto">
+
+        <!-- VISTA 1: DIARIO -->
+        <section id="view-diary" class="space-y-4">
+            
+            <!-- Tarjeta Resumen de Macros -->
+            <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+                <div class="flex justify-between items-end mb-2">
+                    <div>
+                        <span class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Calorías Consumidas</span>
+                        <div class="flex items-baseline gap-1.5">
+                            <span id="totalKcal" class="text-3xl font-extrabold text-white">0</span>
+                            <span class="text-sm text-slate-400">/ <span id="targetKcal">0</span> kcal</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span id="remainingKcal" class="text-sm font-bold text-emerald-400">0 rest.</span>
+                    </div>
+                </div>
+
+                <!-- Barra de progreso Kcal -->
+                <div class="w-full bg-slate-900 rounded-full h-2.5 mb-4 overflow-hidden">
+                    <div id="kcalBar" class="bg-sky-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <!-- Desglose Macros -->
+                <div class="grid grid-cols-3 gap-3 text-center">
+                    <div class="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
+                        <div class="text-[11px] text-slate-400 font-medium">Proteína</div>
+                        <div class="text-sm font-bold text-rose-400 mt-0.5"><span id="totalPro">0</span> / <span id="targetPro">0</span>g</div>
+                        <div class="w-full bg-slate-800 h-1 rounded-full mt-1.5">
+                            <div id="proBar" class="bg-rose-500 h-1 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
+                        <div class="text-[11px] text-slate-400 font-medium">Carbohidratos</div>
+                        <div class="text-sm font-bold text-amber-400 mt-0.5"><span id="totalCarb">0</span> / <span id="targetCarb">0</span>g</div>
+                        <div class="w-full bg-slate-800 h-1 rounded-full mt-1.5">
+                            <div id="carbBar" class="bg-amber-500 h-1 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
+                        <div class="text-[11px] text-slate-400 font-medium">Grasas</div>
+                        <div class="text-sm font-bold text-emerald-400 mt-0.5"><span id="totalFat">0</span> / <span id="targetFat">0</span>g</div>
+                        <div class="w-full bg-slate-800 h-1 rounded-full mt-1.5">
+                            <div id="fatBar" class="bg-emerald-500 h-1 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Módulo Apple Watch / Balance Energético -->
+            <div class="bg-slate-800/50 border border-slate-700/60 rounded-xl p-3.5">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                        ⌚ Gasto Total Apple Watch (kcal)
+                    </span>
+                    <input type="number" id="watchBurnInput" onchange="saveWatchBurn()" placeholder="Ej. 2650" 
+                        class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-right text-sm font-bold text-white focus:outline-none focus:border-sky-500">
+                </div>
+                <div id="watchComparison" class="text-xs text-slate-400 flex justify-between pt-1 border-t border-slate-700/50">
+                    <span>Balance energético real:</span>
+                    <span id="realBalanceText" class="font-semibold text-slate-300">Introduce gasto del reloj</span>
+                </div>
+            </div>
+
+            <!-- Botón Añadir Alimento al Día -->
+            <button onclick="openAddFoodModal()" class="w-full py-3 bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-slate-950 font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
+                <span>+ Registrar Alimento / Comida</span>
+            </button>
+
+            <!-- Lista de Alimentos Consumidos/Planeados Hoy -->
+            <div>
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Registro del día</h2>
+                <div id="dailyLogList" class="space-y-2">
+                    <!-- Se rellena dinámicamente -->
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 2: BASE DE DATOS DE ALIMENTOS -->
+        <section id="view-foods" class="hidden space-y-4">
+            <div class="bg-slate-800 border border-slate-700 rounded-xl p-4">
+                <h2 class="text-sm font-bold text-white mb-3">Añadir Nuevo Alimento (por 100g/ml)</h2>
+                <div class="space-y-2.5">
+                    <input type="text" id="newFoodName" placeholder="Nombre y marca (ej. Yogur Proteína Hacendado)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+                    <div class="grid grid-cols-4 gap-2">
+                        <div>
+                            <label class="text-[10px] text-slate-400 block">Kcal</label>
+                            <input type="number" id="newFoodKcal" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-rose-400 block">Prot (g)</label>
+                            <input type="number" id="newFoodPro" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-amber-400 block">Carb (g)</label>
+                            <input type="number" id="newFoodCarb" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-emerald-400 block">Grasa (g)</label>
+                            <input type="number" id="newFoodFat" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+                        </div>
+                    </div>
+                    <button onclick="addCustomFood()" class="w-full py-2.5 bg-emerald-500 text-slate-950 font-bold rounded-lg text-xs uppercase tracking-wider mt-1">
+                        Guardar en Base de Datos
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <input type="text" id="searchDbInput" onkeyup="renderFoodDatabase()" placeholder="Buscar en tu base de datos..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white mb-3">
+                <div id="foodDatabaseList" class="space-y-2"></div>
+            </div>
+        </section>
+
+        <!-- VISTA 3: CALENDARIO E HISTÓRICO -->
+        <section id="view-calendar" class="hidden space-y-4">
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4">
+                <div class="flex justify-between items-center mb-4">
+                    <button onclick="changeCalendarMonth(-1)" class="p-2 bg-slate-700 rounded-lg text-xs">&lt;</button>
+                    <h2 id="calendarMonthTitle" class="text-sm font-bold capitalize"></h2>
+                    <button onclick="changeCalendarMonth(1)" class="p-2 bg-slate-700 rounded-lg text-xs">&gt;</button>
+                </div>
+                
+                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400 mb-2">
+                    <div>L</div><div>M</div><div>X</div><div>J</div><div>V</div><div>S</div><div>D</div>
+                </div>
+                <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+                <div class="flex items-center justify-center gap-4 mt-4 pt-3 border-t border-slate-700 text-[11px] text-slate-400">
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Cumplido (±10%)</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Desviado</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-700 inline-block"></span> Sin datos</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 4: CONFIGURACIÓN DE OBJETIVOS -->
+        <section id="view-settings" class="hidden space-y-4">
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 space-y-4">
+                <h2 class="text-sm font-bold text-white border-b border-slate-700 pb-2">Objetivos por Fase y Tipo de Día</h2>
+                <p class="text-xs text-slate-400">Define tus objetivos base. Más adelante podremos afinar el cálculo automático.</p>
+                
+                <div id="targetsConfigContainer" class="space-y-4">
+                    <!-- Se genera por JS para Déficit, Mantenimiento y Superávit -->
+                </div>
+
+                <button onclick="saveTargetsConfig()" class="w-full py-3 bg-sky-500 text-slate-950 font-bold rounded-xl text-sm">
+                    Guardar Objetivos
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL PARA AÑADIR ALIMENTO AL DÍA -->
+    <div id="addFoodModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center">
+        <div class="bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-white">Añadir al registro</h3>
+                <button onclick="closeAddFoodModal()" class="text-slate-400 text-xl px-2">&times;</button>
+            </div>
+
+            <input type="text" id="modalFoodSearch" onkeyup="filterModalFoods()" placeholder="Buscar alimento..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+
+            <select id="modalFoodSelect" size="5" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-sm text-white focus:outline-none">
+                <!-- Opciones dinámicas -->
+            </select>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1">Cantidad (gramos / ml)</label>
+                    <input type="number" id="modalFoodGrams" value="100" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1">Estado</label>
+                    <select id="modalFoodStatus" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <option value="eaten">Consumido</option>
+                        <option value="planned">Planeado</option>
+                    </select>
+                </div>
+            </div>
+
+            <button onclick="confirmAddFoodToDay()" class="w-full py-3 bg-sky-500 text-slate-950 font-bold rounded-xl text-sm">
+                Añadir al Día
+            </button>
+        </div>
+    </div>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR -->
+    <nav class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 flex justify-around items-center h-16 z-30">
+        <button onclick="switchTab('diary')" id="nav-diary" class="flex-1 h-full flex flex-col items-center justify-center text-xs font-medium tab-active">
+            <span>Diario</span>
+        </button>
+        <button onclick="switchTab('foods')" id="nav-foods" class="flex-1 h-full flex flex-col items-center justify-center text-xs font-medium text-slate-400">
+            <span>Alimentos</span>
+        </button>
+        <button onclick="switchTab('calendar')" id="nav-calendar" class="flex-1 h-full flex flex-col items-center justify-center text-xs font-medium text-slate-400">
+            <span>Calendario</span>
+        </button>
+        <button onclick="switchTab('settings')" id="nav-settings" class="flex-1 h-full flex flex-col items-center justify-center text-xs font-medium text-slate-400">
+            <span>Objetivos</span>
+        </button>
+    </nav>
+
+    <script>
+        // --- ESTADO Y DATOS INICIALES ---
+        let selectedDate = new Date().toISOString().split('T')[0];
+        let calendarViewDate = new Date();
+
+        // Alimentos por defecto (Valores por 100g)
+        const defaultFoods = [
+            { id: 1, name: "Pechuga de pollo (cruda)", kcal: 110, pro: 23, carb: 0, fat: 1.5 },
+            { id: 2, name: "Arroz blanco (en seco)", kcal: 350, pro: 7, carb: 78, fat: 0.9 },
+            { id: 3, name: "Huevos enteros (aprox 60g/ud)", kcal: 155, pro: 13, carb: 1.1, fat: 11 },
+            { id: 4, name: "Copos de avena", kcal: 370, pro: 13, carb: 60, fat: 7 },
+            { id: 5, name: "Patata cruda", kcal: 77, pro: 2, carb: 17, fat: 0.1 },
+            { id: 6, name: "Aceite de oliva virgen extra", kcal: 884, pro: 0, carb: 0, fat: 100 },
+            { id: 7, name: "Queso fresco batido 0%", kcal: 46, pro: 8, carb: 3.5, fat: 0.1 }
+        ];
+
+        // Objetivos por defecto (Placeholder para que luego definamos los exactos)
+        const defaultTargets = {
+            deficit: {
+                train: { kcal: 2100, pro: 170, carb: 220, fat: 60 },
+                rest:  { kcal: 1850, pro: 170, carb: 150, fat: 63 }
+            },
+            maintenance: {
+                train: { kcal: 2500, pro: 170, carb: 300, fat: 68 },
+                rest:  { kcal: 2250, pro: 170, carb: 230, fat: 72 }
+            },
+            surplus: {
+                train: { kcal: 2850, pro: 170, carb: 375, fat: 74 },
+                rest:  { kcal: 2550, pro: 170, carb: 300, fat: 75 }
+            }
+        };
+
+        // Cargar de localStorage o inicializar
+        let foodsDB = JSON.parse(localStorage.getItem('mt_foods')) || defaultFoods;
+        let targetsConfig = JSON.parse(localStorage.getItem('mt_targets')) || defaultTargets;
+        let appLogs = JSON.parse(localStorage.getItem('mt_logs')) || {}; 
+        let currentPhase = localStorage.getItem('mt_phase') || 'deficit';
+
+        // --- INICIALIZACIÓN ---
+        function init() {
+            document.getElementById('phaseSelector').value = currentPhase;
+            ensureDayExists(selectedDate);
+            renderAll();
+        }
+
+        function ensureDayExists(dateStr) {
+            if (!appLogs[dateStr]) {
+                appLogs[dateStr] = {
+                    isTrainingDay: true,
+                    watchBurn: null,
+                    items: []
+                };
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('mt_foods', JSON.stringify(foodsDB));
+            localStorage.setItem('mt_targets', JSON.stringify(targetsConfig));
+            localStorage.setItem('mt_logs', JSON.stringify(appLogs));
+            localStorage.setItem('mt_phase', currentPhase);
+        }
+
+        // --- NAVEGACIÓN Y FECHAS ---
+        function switchTab(tabName) {
+            ['diary', 'foods', 'calendar', 'settings'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                document.getElementById(`nav-${t}`).classList.remove('tab-active', 'text-sky-400');
+                document.getElementById(`nav-${t}`).classList.add('text-slate-400');
+            });
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            document.getElementById(`nav-${tabName}`).classList.add('tab-active');
+            document.getElementById(`nav-${tabName}`).classList.remove('text-slate-400');
+
+            if (tabName === 'foods') renderFoodDatabase();
+            if (tabName === 'calendar') renderCalendar();
+            if (tabName === 'settings') renderSettingsForm();
+        }
+
+        function changeDate(days) {
+            const d = new Date(selectedDate);
+            d.setDate(d.getDate() + days);
+            selectedDate = d.toISOString().split('T')[0];
+            ensureDayExists(selectedDate);
+            renderAll();
+        }
+
+        function resetToToday() {
+            selectedDate = new Date().toISOString().split('T')[0];
+            ensureDayExists(selectedDate);
+            renderAll();
+        }
+
+        // --- LÓGICA DE FASE Y TIPO DE DÍA ---
+        function updateSettings() {
+            currentPhase = document.getElementById('phaseSelector').value;
+            saveData();
+            renderDiary();
+        }
+
+        function toggleDayType() {
+            appLogs[selectedDate].isTrainingDay = !appLogs[selectedDate].isTrainingDay;
+            saveData();
+            renderAll();
+        }
+
+        function saveWatchBurn() {
+            const val = parseFloat(document.getElementById('watchBurnInput').value);
+            appLogs[selectedDate].watchBurn = isNaN(val) ? null : val;
+            saveData();
+            renderDiary();
+        }
+
+        // --- RENDERIZADO PRINCIPAL DEL DIARIO ---
+        function renderAll() {
+            const dateObj = new Date(selectedDate + 'T00:00:00');
+            document.getElementById('currentDateDisplay').innerText = dateObj.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+            renderDiary();
+        }
+
+        function renderDiary() {
+            const dayData = appLogs[selectedDate];
+            const dayTypeKey = dayData.isTrainingDay ? 'train' : 'rest';
+            const target = targetsConfig[currentPhase][dayTypeKey];
+
+            // Botón Entreno / Descanso
+            const toggleBtn = document.getElementById('dayTypeToggle');
+            if (dayData.isTrainingDay) {
+                toggleBtn.className = "flex items-center justify-center gap-1.5 text-xs font-bold rounded-lg p-2 bg-sky-500/20 text-sky-400 border border-sky-500/40";
+                toggleBtn.innerHTML = "🏋️ Día de Entreno";
+            } else {
+                toggleBtn.className = "flex items-center justify-center gap-1.5 text-xs font-bold rounded-lg p-2 bg-slate-800 text-slate-300 border border-slate-700";
+                toggleBtn.innerHTML = "🛋️ Día de Descanso";
+            }
+
+            // Calcular totales
+            let totals = { kcal: 0, pro: 0, carb: 0, fat: 0 };
+            dayData.items.forEach(item => {
+                totals.kcal += item.kcal;
+                totals.pro += item.pro;
+                totals.carb += item.carb;
+                totals.fat += item.fat;
+            });
+
+            // Actualizar UI números
+            document.getElementById('totalKcal').innerText = Math.round(totals.kcal);
+            document.getElementById('targetKcal').innerText = target.kcal;
+            
+            const diffKcal = target.kcal - Math.round(totals.kcal);
+            const remEl = document.getElementById('remainingKcal');
+            if (diffKcal >= 0) {
+                remEl.innerText = `${diffKcal} kcal rest.`;
+                remEl.className = "text-sm font-bold text-emerald-400";
+            } else {
+                remEl.innerText = `+${Math.abs(diffKcal)} kcal extra`;
+                remEl.className = "text-sm font-bold text-rose-400";
+            }
+
+            document.getElementById('totalPro').innerText = Math.round(totals.pro);
+            document.getElementById('targetPro').innerText = target.pro;
+            document.getElementById('totalCarb').innerText = Math.round(totals.carb);
+            document.getElementById('targetCarb').innerText = target.carb;
+            document.getElementById('totalFat').innerText = Math.round(totals.fat);
+            document.getElementById('targetFat').innerText = target.fat;
+
+            // Barras de progreso
+            document.getElementById('kcalBar').style.width = `${Math.min(100, (totals.kcal / target.kcal) * 100)}%`;
+            document.getElementById('proBar').style.width = `${Math.min(100, (totals.pro / target.pro) * 100)}%`;
+            document.getElementById('carbBar').style.width = `${Math.min(100, (totals.carb / target.carb) * 100)}%`;
+            document.getElementById('fatBar').style.width = `${Math.min(100, (totals.fat / target.fat) * 100)}%`;
+
+            // Apple Watch Comparativa
+            const watchInput = document.getElementById('watchBurnInput');
+            watchInput.value = dayData.watchBurn || '';
+            const balanceEl = document.getElementById('realBalanceText');
+            if (dayData.watchBurn) {
+                const net = Math.round(totals.kcal - dayData.watchBurn);
+                balanceEl.innerText = `${net > 0 ? '+' : ''}${net} kcal (${net < 0 ? 'Déficit real' : 'Superávit real'})`;
+                balanceEl.className = net < 0 ? "font-bold text-emerald-400" : "font-bold text-amber-400";
+            } else {
+                balanceEl.innerText = "Introduce gasto del reloj";
+                balanceEl.className = "font-semibold text-slate-400";
+            }
+
+            // Lista de alimentos del día
+            const listEl = document.getElementById('dailyLogList');
+            listEl.innerHTML = '';
+            if (dayData.items.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-500 bg-slate-800/30 rounded-xl border border-dashed border-slate-800">No hay alimentos registrados hoy.</div>`;
+            } else {
+                dayData.items.forEach((item, index) => {
+                    const isPlanned = item.status === 'planned';
+                    listEl.innerHTML += `
+                        <div class="flex justify-between items-center p-3 rounded-xl border ${isPlanned ? 'bg-slate-900/40 border-dashed border-slate-700' : 'bg-slate-800/80 border-slate-700/80'}">
+                            <div class="flex-1 pr-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-semibold text-white">${item.name}</span>
+                                    ${isPlanned ? '<span class="text-[10px] px-1.5 py-0.5 bg-amber-500/20 text-amber-300 rounded font-medium">Planeado</span>' : ''}
+                                </div>
+                                <div class="text-xs text-slate-400 mt-0.5">
+                                    ${item.grams}g · <strong class="text-slate-200">${Math.round(item.kcal)} kcal</strong> 
+                                    <span class="text-[11px] ml-1">(P:${Math.round(item.pro)}g C:${Math.round(item.carb)}g G:${Math.round(item.fat)}g)</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                ${isPlanned ? `<button onclick="markAsEaten(${index})" class="px-2 py-1 bg-emerald-500/20 text-emerald-400 rounded text-xs font-bold">✓</button>` : ''}
+                                <button onclick="removeFoodFromDay(${index})" class="px-2 py-1 bg-rose-500/10 text-rose-400 rounded text-xs">✕</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        // --- GESTIÓN DE ALIMENTOS EN EL DÍA ---
+        function openAddFoodModal() {
+            document.getElementById('addFoodModal').classList.remove('hidden');
+            document.getElementById('modalFoodSearch').value = '';
+            filterModalFoods();
+        }
+
+        function closeAddFoodModal() {
+            document.getElementById('addFoodModal').classList.add('hidden');
+        }
+
+        function filterModalFoods() {
+            const q = document.getElementById('modalFoodSearch').value.toLowerCase();
+            const select = document.getElementById('modalFoodSelect');
+            select.innerHTML = '';
+            foodsDB.filter(f => f.name.toLowerCase().includes(q)).forEach(food => {
+                const opt = document.createElement('option');
+                opt.value = food.id;
+                opt.className = "py-1.5 px-2 border-b border-slate-700/50";
+                opt.innerText = `${food.name} (${food.kcal} kcal / 100g)`;
+                select.appendChild(opt);
+            });
+            if (select.options.length > 0) select.selectedIndex = 0;
+        }
+
+        function confirmAddFoodToDay() {
+            const foodId = parseInt(document.getElementById('modalFoodSelect').value);
+            const grams = parseFloat(document.getElementById('modalFoodGrams').value);
+            const status = document.getElementById('modalFoodStatus').value;
+
+            if (!foodId || isNaN(grams) || grams <= 0) return;
+
+            const food = foodsDB.find(f => f.id === foodId);
+            const ratio = grams / 100;
+
+            appLogs[selectedDate].items.push({
+                name: food.name,
+                grams: grams,
+                status: status,
+                kcal: food.kcal * ratio,
+                pro: food.pro * ratio,
+                carb: food.carb * ratio,
+                fat: food.fat * ratio
+            });
+
+            saveData();
+            closeAddFoodModal();
+            renderDiary();
+        }
+
+        function markAsEaten(index) {
+            appLogs[selectedDate].items[index].status = 'eaten';
+            saveData();
+            renderDiary();
+        }
+
+        function removeFoodFromDay(index) {
+            appLogs[selectedDate].items.splice(index, 1);
+            saveData();
+            renderDiary();
+        }
+
+        // --- BASE DE DATOS PERSONALIZADA ---
+        function addCustomFood() {
+            const name = document.getElementById('newFoodName').value.trim();
+            const kcal = parseFloat(document.getElementById('newFoodKcal').value);
+            const pro = parseFloat(document.getElementById('newFoodPro').value) || 0;
+            const carb = parseFloat(document.getElementById('newFoodCarb').value) || 0;
+            const fat = parseFloat(document.getElementById('newFoodFat').value) || 0;
+
+            if (!name || isNaN(kcal)) {
+                alert("Introduce al menos el nombre y las calorías por 100g.");
+                return;
+            }
+
+            foodsDB.unshift({ id: Date.now(), name, kcal, pro, carb, fat });
+            saveData();
+
+            document.getElementById('newFoodName').value = '';
+            document.getElementById('newFoodKcal').value = '';
+            document.getElementById('newFoodPro').value = '';
+            document.getElementById('newFoodCarb').value = '';
+            document.getElementById('newFoodFat').value = '';
+
+            renderFoodDatabase();
+        }
+
+        function renderFoodDatabase() {
+            const q = document.getElementById('searchDbInput').value.toLowerCase();
+            const container = document.getElementById('foodDatabaseList');
+            container.innerHTML = '';
+
+            foodsDB.filter(f => f.name.toLowerCase().includes(q)).forEach(food => {
+                container.innerHTML += `
+                    <div class="bg-slate-800/60 border border-slate-700/70 p-3 rounded-xl flex justify-between items-center">
+                        <div>
+                            <div class="text-sm font-semibold text-white">${food.name}</div>
+                            <div class="text-xs text-slate-400">100g: ${food.kcal} kcal · P: ${food.pro}g · C: ${food.carb}g · G: ${food.fat}g</div>
+                        </div>
+                        <button onclick="deleteFoodFromDb(${food.id})" class="text-xs text-rose-400 px-2 py-1">Borrar</button>
+                    </div>
+                `;
+            });
+        }
+
+        function deleteFoodFromDb(id) {
+            if(confirm("¿Eliminar este alimento de tu base de datos?")) {
+                foodsDB = foodsDB.filter(f => f.id !== id);
+                saveData();
+                renderFoodDatabase();
+            }
+        }
+
+        // --- CALENDARIO ---
+        function changeCalendarMonth(delta) {
+            calendarViewDate.setMonth(calendarViewDate.getMonth() + delta);
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const year = calendarViewDate.getFullYear();
+            const month = calendarViewDate.getMonth();
+            document.getElementById('calendarMonthTitle').innerText = new Date(year, month).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const offset = firstDay === 0 ? 6 : firstDay - 1; // Lunes = 0
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            for (let i = 0; i < offset; i++) {
+                grid.innerHTML += `<div></div>`;
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const log = appLogs[dateStr];
+                let bgClass = "bg-slate-900 text-slate-400 border-slate-800";
+
+                if (log && log.items.length > 0) {
+                    const totalKcal = log.items.reduce((sum, i) => sum + i.kcal, 0);
+                    const targetKcal = targetsConfig[currentPhase][log.isTrainingDay ? 'train' : 'rest'].kcal;
+                    const ratio = totalKcal / targetKcal;
+
+                    if (ratio >= 0.9 && ratio <= 1.1) {
+                        bgClass = "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 font-bold";
+                    } else {
+                        bgClass = "bg-amber-500/20 text-amber-300 border-amber-500/50 font-bold";
+                    }
+                }
+
+                grid.innerHTML += `
+                    <button onclick="selectDateFromCalendar('${dateStr}')" class="aspect-square rounded-lg border ${bgClass} flex flex-col items-center justify-center text-xs">
+                        <span>${d}</span>
+                        ${log && log.isTrainingDay && log.items.length > 0 ? '<span class="w-1 h-1 rounded-full bg-sky-400 mt-0.5"></span>' : ''}
+                    </button>
+                `;
+            }
+        }
+
+        function selectDateFromCalendar(dateStr) {
+            selectedDate = dateStr;
+            ensureDayExists(selectedDate);
+            switchTab('diary');
+            renderAll();
+        }
+
+        // --- CONFIGURACIÓN DE OBJETIVOS ---
+        function renderSettingsForm() {
+            const container = document.getElementById('targetsConfigContainer');
+            const phases = [
+                { key: 'deficit', label: 'Déficit' },
+                { key: 'maintenance', label: 'Mantenimiento' },
+                { key: 'surplus', label: 'Superávit' }
+            ];
+
+            container.innerHTML = '';
+            phases.forEach(p => {
+                const tTrain = targetsConfig[p.key].train;
+                const tRest = targetsConfig[p.key].rest;
+                container.innerHTML += `
+                    <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-700/80 space-y-2">
+                        <h3 class="text-xs font-bold uppercase text-sky-400">${p.label}</h3>
+                        <div class="grid grid-cols-5 gap-1.5 items-center text-xs">
+                            <span class="text-slate-300 font-medium">Entreno</span>
+                            <input type="number" id="cfg_${p.key}_train_kcal" value="${tTrain.kcal}" class="bg-slate-800 p-1.5 rounded text-center" placeholder="Kcal">
+                            <input type="number" id="cfg_${p.key}_train_pro" value="${tTrain.pro}" class="bg-slate-800 p-1.5 rounded text-center text-rose-400" placeholder="P">
+                            <input type="number" id="cfg_${p.key}_train_carb" value="${tTrain.carb}" class="bg-slate-800 p-1.5 rounded text-center text-amber-400" placeholder="C">
+                            <input type="number" id="cfg_${p.key}_train_fat" value="${tTrain.fat}" class="bg-slate-800 p-1.5 rounded text-center text-emerald-400" placeholder="G">
+                        </div>
+                        <div class="grid grid-cols-5 gap-1.5 items-center text-xs">
+                            <span class="text-slate-400 font-medium">Descanso</span>
+                            <input type="number" id="cfg_${p.key}_rest_kcal" value="${tRest.kcal}" class="bg-slate-800 p-1.5 rounded text-center" placeholder="Kcal">
+                            <input type="number" id="cfg_${p.key}_rest_pro" value="${tRest.pro}" class="bg-slate-800 p-1.5 rounded text-center text-rose-400" placeholder="P">
+                            <input type="number" id="cfg_${p.key}_rest_carb" value="${tRest.carb}" class="bg-slate-800 p-1.5 rounded text-center text-amber-400" placeholder="C">
+                            <input type="number" id="cfg_${p.key}_rest_fat" value="${tRest.fat}" class="bg-slate-800 p-1.5 rounded text-center text-emerald-400" placeholder="G">
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function saveTargetsConfig() {
+            ['deficit', 'maintenance', 'surplus'].forEach(p => {
+                ['train', 'rest'].forEach(type => {
+                    targetsConfig[p][type] = {
+                        kcal: parseFloat(document.getElementById(`cfg_${p}_${type}_kcal`).value) || 0,
+                        pro: parseFloat(document.getElementById(`cfg_${p}_${type}_pro`).value) || 0,
+                        carb: parseFloat(document.getElementById(`cfg_${p}_${type}_carb`).value) || 0,
+                        fat: parseFloat(document.getElementById(`cfg_${p}_${type}_fat`).value) || 0,
+                    };
+                });
+            });
+            saveData();
+            alert("Objetivos actualizados.");
+            switchTab('diary');
+            renderDiary();
+        }
+
+        // Arrancar app
+        init();
+    </script>
+</body>
+</html>
