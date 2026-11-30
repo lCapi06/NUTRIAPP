@@ -293,6 +293,7 @@
                 <button onclick="openCopyDayModal()" class="flex-1 py-2.5 px-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-slate-300"><i data-ic="copy" class="w-4 h-4"></i> Copiar día</button>
                 <button onclick="openTemplatesModal()" class="flex-1 py-2.5 px-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-brand-400"><i data-ic="bolt" class="w-4 h-4"></i> Plantillas</button>
                 <button id="toggleEmptyBtn" onclick="toggleHideEmptyMeals()" class="py-2.5 px-3.5 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-slate-400" title="Ocultar/Mostrar tomas vacías" aria-label="Ocultar tomas vacías"><i data-ic="eye" class="w-4 h-4"></i></button>
+                <button onclick="shareDay()" class="py-2.5 px-3.5 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-slate-400" aria-label="Compartir resumen del día" title="Compartir resumen"><i data-ic="upload" class="w-4 h-4"></i></button>
             </div>
 
             <div id="insightCard" class="hidden"></div>
@@ -489,6 +490,7 @@
             </div>
 
             <div id="modalFoodList" class="max-h-72 overflow-y-auto rounded-xl border border-slate-800 divide-y divide-slate-800/70"></div>
+            <button id="quickEntryBtn" onclick="openQuickEntry()" class="text-xs text-brand-400 underline">Añadir solo calorías / macros (sin alimento)</button>
 
             <div class="bg-slate-800/60 rounded-xl p-3 space-y-2.5">
                 <div id="modalSelName" class="text-sm font-bold text-ink truncate">—</div>
@@ -513,6 +515,22 @@
             </div>
 
             <button id="modalConfirmBtn" onclick="confirmAddFoodToDay()" class="w-full py-3.5 bg-brand-600 text-white font-bold rounded-xl text-sm shadow-lg">Añadir alimento</button>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: ENTRADA RÁPIDA ===== -->
+    <div id="quickModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('quickModal')">
+        <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-3" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+            <div class="sheet-handle sm:hidden"><i></i></div>
+            <h3 class="text-base font-bold text-ink flex items-center gap-2"><i data-ic="bolt" class="w-5 h-5"></i> Entrada rápida</h3>
+            <input id="qeName" type="text" placeholder="Nombre (opcional)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-ink focus:outline-none focus:border-brand-500">
+            <div class="grid grid-cols-4 gap-2">
+                <div><label class="text-[10px] text-slate-400 block mb-1 font-semibold uppercase">Kcal</label><input id="qeKcal" type="number" inputmode="decimal" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-1 py-2 text-ink text-center font-bold"></div>
+                <div><label class="text-[10px] text-rose-400 block mb-1 font-semibold uppercase">Prot</label><input id="qePro" type="number" inputmode="decimal" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-1 py-2 text-ink text-center font-bold"></div>
+                <div><label class="text-[10px] text-amber-400 block mb-1 font-semibold uppercase">Carb</label><input id="qeCarb" type="number" inputmode="decimal" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-1 py-2 text-ink text-center font-bold"></div>
+                <div><label class="text-[10px] text-violet-400 block mb-1 font-semibold uppercase">Grasa</label><input id="qeFat" type="number" inputmode="decimal" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-1 py-2 text-ink text-center font-bold"></div>
+            </div>
+            <button onclick="confirmQuickEntry()" class="w-full py-3.5 bg-brand-600 text-white font-bold rounded-xl text-sm">Añadir al diario</button>
         </div>
     </div>
 
@@ -1440,14 +1458,15 @@
                 let itemsHtml = '';
                 if (!isCollapsed) {
                     if (mealItems.length === 0) {
-                        itemsHtml = `<div class="px-4 py-2.5 text-[11px] text-slate-500 border-t border-slate-800/80">Sin alimentos</div>`;
+                        const yl = appLogs[shiftDate(selectedDate, -1)], yn = yl ? yl.items.filter(i => i.meal === meal.id).length : 0;
+                        itemsHtml = `<div class="px-4 py-2.5 text-[11px] text-slate-500 border-t border-slate-800/80 flex items-center justify-between">Sin alimentos${yn ? `<button onclick="copyMealFromYesterday('${meal.id}')" class="text-brand-400 font-semibold flex items-center gap-1">${ic('copy', 'w-3.5 h-3.5')} Copiar de ayer (${yn})</button>` : ''}</div>`;
                     } else {
                         itemsHtml = mealItems.map(item => {
                             const isPlanned = item.status === 'planned';
                             const food = item.foodId ? foodMap.get(item.foodId) : (item.recipeId ? { recipe: true } : null);
                             const qtyText = item.portion
                                 ? `${fmtQty(item.portion.qty)} × ${esc(item.portion.label)} <span class="text-slate-500">(${r0(item.grams)} g)</span>`
-                                : `${r1(item.grams)} g`;
+                                : (item.quick ? 'Entrada rápida' : `${r1(item.grams)} g`);
                             return `
                             <div class="swipe-wrap border-t border-slate-800/70">
                             <button onclick="removeItem('${item.uid}')" class="absolute inset-y-0 right-0 w-20 bg-rose-600 text-white text-[11px] font-bold flex flex-col items-center justify-center gap-0.5" aria-label="Eliminar">${ic('trash', 'w-4 h-4')}Borrar</button>
@@ -1477,6 +1496,8 @@
                 const macroLine = mealItems.length
                     ? `<div class="text-[11px] text-slate-400 mt-0.5"><span class="text-rose-400">P ${r0(mt.eaten.pro)}</span> · <span class="text-amber-400">C ${r0(mt.eaten.carb)}</span> · <span class="text-violet-400">G ${r0(mt.eaten.fat)}</span>${mealPlan > 0 ? ` · <span class="text-amber-400">+${mealPlan} plan</span>` : ''}</div>`
                     : '';
+                const mk = mt.eaten.pro * 4 + mt.eaten.carb * 4 + mt.eaten.fat * 9;
+                const macroBar = mealItems.length && mk > 0 ? `<div class="flex h-1 rounded-full overflow-hidden mt-1.5 bg-slate-800 max-w-[150px]"><i style="width:${mt.eaten.pro * 4 / mk * 100}%; background: rgb(var(--rose4))"></i><i style="width:${mt.eaten.carb * 4 / mk * 100}%; background: rgb(var(--amber4))"></i><i style="width:${mt.eaten.fat * 9 / mk * 100}%; background: rgb(var(--violet4))"></i></div>` : '';
 
                 html.push(`
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
@@ -1490,7 +1511,7 @@
                                     <span class="text-xs font-bold text-brand-400">${mealKcal} kcal</span>
                                     ${pct > 0 ? `<span class="text-[10px] text-slate-400">(${pct}%)</span>` : ''}
                                 </div>
-                                ${macroLine}
+                                ${macroLine}${macroBar}
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
@@ -1899,7 +1920,7 @@ Falafel|333|13|32|18|unidad=17`;
         let modalSelectedFoodId = null;
         let modalSections = [];
         let modalTarget = 'diary', modalShownId = null;
-        let live = { q: '', status: 'idle', items: [], shown: [] }, liveCache = new Map(), liveCtl = null, liveTimer = null;
+        let live = { q: '', status: 'idle', items: [], shown: [], err: '' }, liveCache = new Map(), liveCtl = null, liveTimer = null;
 
         function onModalSearchInput() {
             filterModalFoods();
@@ -1930,7 +1951,7 @@ Falafel|333|13|32|18|unidad=17`;
             } catch (e) {
                 if (e && e.name === 'AbortError') return;
                 if (live.q !== q) return;
-                live.status = navigator.onLine ? 'error' : 'offline';
+                live.status = navigator.onLine ? 'error' : 'offline'; live.err = (e && e.message) || '';
             }
             renderModalFoodList();
         }
@@ -1941,7 +1962,7 @@ Falafel|333|13|32|18|unidad=17`;
             food.lastUsed = Date.now();
             saveData();
             $('modalFoodSearch').value = '';
-            live = { q: '', status: 'idle', items: [], shown: [] };
+            live = { q: '', status: 'idle', items: [], shown: [], err: '' };
             modalSelectedFoodId = food.id;
             filterModalFoods();
             $('modalFoodList').scrollTop = 0;
@@ -1960,7 +1981,7 @@ Falafel|333|13|32|18|unidad=17`;
             $('modalMealKicker').textContent = rec ? 'Receta' : 'Añadir a';
             if (rec) $('modalMealTitle').textContent = 'Ingrediente';
             $('modalConfirmBtn').textContent = rec ? 'Añadir a la receta' : 'Añadir alimento';
-            live = { q: '', status: 'idle', items: [], shown: [] };
+            live = { q: '', status: 'idle', items: [], shown: [], err: '' };
 
             const tplArea = $('modalQuickTemplatesArea');
             if (!rec && mealTemplates.length > 0) {
@@ -2055,9 +2076,14 @@ Falafel|333|13|32|18|unidad=17`;
                             </div>
                             <span class="text-brand-400">${ic('plus', 'w-5 h-5')}</span>
                         </div>`).join('')}</div>` : `<div class="px-3 py-3 text-center text-xs text-slate-500">Sin más resultados en internet.</div>`);
+                    liveHtml += `<div class="px-3 py-2 text-center"><button onclick="openOnlineSearch('fill', $('modalFoodSearch').value)" class="text-[11px] text-brand-400 underline">Ver más resultados de Open Food Facts</button></div>`;
                 } else if (live.status === 'loading') liveHtml = head + `<div class="px-3 py-3 text-center text-xs text-slate-500">Buscando en internet…</div>`;
                 else if (live.status === 'offline') liveHtml = head + `<div class="px-3 py-3 text-center text-xs text-slate-500">Sin conexión: solo se muestran tus alimentos.</div>`;
-                else if (live.status === 'error') liveHtml = head + `<div class="px-3 py-3 text-center text-xs text-slate-500">No se pudo consultar Open Food Facts. <button onclick="scheduleLiveSearch()" class="text-brand-400 underline">Reintentar</button></div>`;
+                else if (live.status === 'error') liveHtml = head + `<div class="px-3 py-3 text-center text-xs text-slate-500">No se pudo consultar Open Food Facts<br><span class="text-[10px] break-all">${esc(live.err)}</span><br><button onclick="scheduleLiveSearch()" class="text-brand-400 underline">Reintentar</button></div>`;
+            } else if (!liveEnabled() && qv.length >= 3) {
+                liveHtml = `<div class="px-3 py-3 text-center text-xs text-slate-500">Búsqueda en internet desactivada (Ajustes → Funciones).</div>`;
+            } else if (qv.length >= 1 && qv.length < 3 && liveEnabled()) {
+                liveHtml = `<div class="px-3 py-2 text-center text-[11px] text-slate-500">Escribe 3 letras o más para buscar también marcas en Open Food Facts.</div>`;
             }
             if (!local && !liveHtml && !localGen) {
                 list.innerHTML = `<div class="px-3 py-4 text-center text-xs text-slate-500 space-y-2"><div>Sin resultados en tus alimentos.</div>${qv.length >= 2 ? `<button onclick="openOnlineSearch('fill', $('modalFoodSearch').value)" class="px-4 py-2 bg-brand-500/15 border border-brand-500/40 text-brand-400 rounded-xl text-xs font-bold">${ic('globe')} Buscar “${esc(qv)}” en internet</button>` : ''}</div>`;
@@ -2122,6 +2148,10 @@ Falafel|333|13|32|18|unidad=17`;
             if (!p || !(p.grams > 0)) { box.textContent = ''; return; }
             const k = p.grams / 100;
             box.innerHTML = `= <b>${r1(p.grams)} g</b> · <b class="text-ink">${r0(p.food.kcal * k)} kcal</b> · <span class="text-rose-400">P ${r1(p.food.pro * k)}</span> · <span class="text-amber-400">C ${r1(p.food.carb * k)}</span> · <span class="text-violet-400">G ${r1(p.food.fat * k)}</span>`;
+            if (modalTarget === 'diary' && appLogs[selectedDate]) {
+                const rem = effectiveKcal(selectedDate).kcal - dayTotals(appLogs[selectedDate]).eaten.kcal - p.food.kcal * k;
+                box.innerHTML += `<div class="text-[11px] mt-1 ${rem < 0 ? 'text-rose-400' : 'text-slate-400'}">${rem < 0 ? 'Superarías el objetivo en ' + r0(-rem) : 'Te quedarían ' + r0(rem)} kcal hoy</div>`;
+            }
         }
 
         function toggleFav(id) {
@@ -2203,6 +2233,27 @@ Falafel|333|13|32|18|unidad=17`;
 
         // --- Edición de un alimento ya añadido ---
         let editingUid = null;
+        async function shareDay() {
+            const log = appLogs[selectedDate]; if (!log) return;
+            const t = dayTotals(log).eaten, tg = effectiveKcal(selectedDate).kcal;
+            let txt = `Nutrición Pro · ${fmtDateShort(selectedDate)}\n${r0(t.kcal)} / ${tg} kcal · P ${r0(t.pro)} · C ${r0(t.carb)} · G ${r0(t.fat)}\n`;
+            MEAL_TYPES.forEach(m => {
+                const its = log.items.filter(i => i.meal === m.id && i.status !== 'planned');
+                if (its.length) txt += `\n${m.label} (${r0(its.reduce((a, i) => a + i.kcal, 0))} kcal)\n` + its.map(i => `- ${i.name}${i.quick ? '' : ' ' + r0(i.grams) + ' g'}: ${r0(i.kcal)} kcal`).join('\n') + '\n';
+            });
+            try {
+                if (navigator.share) await navigator.share({ text: txt });
+                else { await navigator.clipboard.writeText(txt); toast('Resumen copiado al portapapeles'); }
+            } catch (e) { if (e && e.name !== 'AbortError') toast('No se pudo compartir'); }
+        }
+        function copyMealFromYesterday(mealId) {
+            const yl = appLogs[shiftDate(selectedDate, -1)];
+            const src = yl ? yl.items.filter(i => i.meal === mealId) : [];
+            if (!src.length) return;
+            src.forEach(i => appLogs[selectedDate].items.push(Object.assign(clone(i), { uid: newUid(), status: 'eaten' })));
+            saveData(); triggerHaptic('success'); renderDiary();
+            toast(`Copiado de ayer: ${src.length} alimento${src.length === 1 ? '' : 's'}`);
+        }
         let swipeAt = 0;
         function rowTap(e, uid) {
             const row = e.currentTarget;
@@ -2277,6 +2328,7 @@ Falafel|333|13|32|18|unidad=17`;
         function openEditItem(uid) {
             const it = findItem(uid);
             if (!it) return;
+            if (it.quick) { toast('Las entradas rápidas no se editan: bórrala y crea otra'); return; }
             editingUid = uid;
             $('editItemTitle').textContent = it.name;
             $('editItemGrams').value = r1(it.grams);
@@ -2717,6 +2769,19 @@ Falafel|333|13|32|18|unidad=17`;
                 sc2.last = '';
             }
             sc2.busy = false;
+        }
+        function openQuickEntry() {
+            if (modalTarget === 'recipe') { toast('Elige un alimento para la receta'); return; }
+            ['qeName', 'qeKcal', 'qePro', 'qeCarb', 'qeFat'].forEach(i => $(i).value = '');
+            openModal('quickModal');
+            setTimeout(() => $('qeKcal').focus(), 80);
+        }
+        function confirmQuickEntry() {
+            const kcal = num($('qeKcal').value), pro = num($('qePro').value), carb = num($('qeCarb').value), fat = num($('qeFat').value);
+            if (!(kcal > 0 || pro > 0 || carb > 0 || fat > 0)) { toast('Introduce las kcal o algún macro'); return; }
+            appLogs[selectedDate].items.push({ uid: newUid(), meal: activeMealToAdd, name: $('qeName').value.trim() || 'Entrada rápida', grams: 0, quick: true, status: $('modalFoodStatus').value, kcal: kcal || (pro * 4 + carb * 4 + fat * 9), pro, carb, fat });
+            saveData(); triggerHaptic('success');
+            closeModal('quickModal'); closeAddFoodModal(); renderDiary();
         }
         function chooseFoodInAddModal(id) {
             if ($('addFoodModal').classList.contains('hidden')) return;
@@ -3563,20 +3628,29 @@ Falafel|333|13|32|18|unidad=17`;
                 spain: Array.isArray(p.countries_tags) && p.countries_tags.includes('en:spain')
             };
         }
+        const SAL_FIELDS = 'code,product_name,brands,nutriments,countries_tags,image_front_small_url,image_front_thumb_url,image_small_url';
+        async function offFetchJson(url, signal) {
+            const r = await fetch(url, { signal });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        }
         async function offSearch(q, opts = {}) {
-            // 1) buscador moderno (Search-a-licious); 2) buscador clásico como respaldo
+            // 1) Search-a-licious (rápido, entiende marcas); 2) buscador clásico como complemento/respaldo
+            const size = opts.size || 40, errs = [];
+            let items = [];
             try {
-                const r = await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=${opts.size || 40}&langs=es&fields=${OFF_FIELDS}`, { signal: opts.signal });
-                if (!r.ok) throw new Error('http ' + r.status);
-                const d = await r.json();
-                return (d.hits || []).map(normalizeOff).filter(Boolean);
-            } catch (e) {
-                if (e && e.name === 'AbortError') throw e;
-                const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=${opts.size || 40}&sort_by=unique_scans_n&fields=${OFF_FIELDS}`, { signal: opts.signal });
-                if (!r.ok) throw new Error('http ' + r.status);
-                const d = await r.json();
-                return (d.products || []).map(normalizeOff).filter(Boolean);
+                const d = await offFetchJson(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=${size}&fields=${SAL_FIELDS}`, opts.signal);
+                items = (d.hits || []).map(normalizeOff).filter(Boolean);
+            } catch (e) { if (e && e.name === 'AbortError') throw e; errs.push('search: ' + (e.message || e)); }
+            if (items.length < 5) {
+                try {
+                    const d = await offFetchJson(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=${size}&sort_by=unique_scans_n&fields=${OFF_FIELDS}`, opts.signal);
+                    const seen = new Set(items.map(x => x.code));
+                    (d.products || []).map(normalizeOff).filter(Boolean).forEach(x => { if (!seen.has(x.code)) items.push(x); });
+                } catch (e) { if (e && e.name === 'AbortError') throw e; errs.push('classic: ' + (e.message || e)); }
             }
+            if (!items.length && errs.length >= 2) { const err = new Error(errs.join(' | ')); err.offFail = true; throw err; }
+            return items;
         }
         function openOnlineSearch(mode, prefill) {
             onlineMode = mode || 'fill';
