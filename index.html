@@ -20,6 +20,7 @@
                 var t = (s.designV2 ? s.theme : 'light') || 'light';
                 var light = t === 'light' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: light)').matches);
                 if (light) document.documentElement.classList.add('light');
+                if (s.accent && s.accent !== 'green') document.documentElement.setAttribute('data-accent', s.accent);
             } catch (e) {}
         })();
     </script>
@@ -95,6 +96,29 @@
         }
         /* Tarjetas con sombra suave en tema claro (estilo apps de nutrición) */
         html.light .bg-slate-900.border-slate-800 { box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 20px rgba(16, 24, 40, .05); }
+
+        /* Colores de acento */
+        html[data-accent="teal"] { --brand3: 94 234 212; --brand4: 45 212 191; --brand5: 20 184 166; --brand6: 15 118 110; }
+        html[data-accent="blue"] { --brand3: 147 197 253; --brand4: 96 165 250; --brand5: 59 130 246; --brand6: 29 78 216; }
+        html[data-accent="violet"] { --brand3: 196 181 253; --brand4: 167 139 250; --brand5: 139 92 246; --brand6: 109 40 217; }
+        html[data-accent="orange"] { --brand3: 253 186 116; --brand4: 251 146 60; --brand5: 249 115 22; --brand6: 194 65 12; }
+        html[data-accent="pink"] { --brand3: 249 168 212; --brand4: 244 114 182; --brand5: 236 72 153; --brand6: 190 24 93; }
+        html.light[data-accent="teal"] { --brand3: 15 118 110; --brand4: 13 148 136; --brand5: 20 184 166; --brand6: 15 118 110; }
+        html.light[data-accent="blue"] { --brand3: 29 78 216; --brand4: 37 99 235; --brand5: 59 130 246; --brand6: 29 78 216; }
+        html.light[data-accent="violet"] { --brand3: 109 40 217; --brand4: 124 58 237; --brand5: 139 92 246; --brand6: 109 40 217; }
+        html.light[data-accent="orange"] { --brand3: 194 65 12; --brand4: 234 88 12; --brand5: 249 115 22; --brand6: 194 65 12; }
+        html.light[data-accent="pink"] { --brand3: 190 24 93; --brand4: 219 39 119; --brand5: 236 72 153; --brand6: 190 24 93; }
+        /* Utilidades nuevas */
+        .spinner { width: 16px; height: 16px; border: 2px solid rgb(var(--s600)); border-top-color: rgb(var(--brand4)); border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .swipe-wrap { position: relative; overflow: hidden; }
+        .swipe-row { touch-action: pan-y; transition: transform .18s ease; will-change: transform; }
+        .swipe-row.dragging { transition: none; }
+        .sheet-handle { display: flex; justify-content: center; padding: 2px 0 8px; margin-top: -8px; touch-action: none; cursor: grab; }
+        .sheet-handle i { width: 40px; height: 4px; border-radius: 4px; background: rgb(var(--s600)); display: block; }
+        .sheet.sheet-drag { transition: none !important; animation: none !important; }
+        .sheet.sheet-snap { transition: transform .2s ease; }
+        .heat-cell { aspect-ratio: 1; border-radius: 4px; }
 
         /* Pantalla de carga */
         #splash {
@@ -172,9 +196,9 @@
 
             <div class="grid grid-cols-2 gap-2">
                 <select id="phaseSelector" onchange="updateSettings()" class="bg-slate-900 border border-slate-800 text-ink rounded-xl px-3 py-2.5 font-semibold focus:outline-none">
-                    <option value="deficit">📉 Déficit</option>
-                    <option value="maintenance">⚖️ Mantenim.</option>
-                    <option value="surplus">📈 Superávit</option>
+                    <option value="deficit">Déficit</option>
+                    <option value="maintenance">Mantenim.</option>
+                    <option value="surplus">Superávit</option>
                 </select>
                 <button id="dayTypeToggle" onclick="toggleDayType()" class="flex items-center justify-center gap-1.5 text-xs font-bold rounded-xl px-2.5 py-3.5 border"></button>
             </div>
@@ -183,11 +207,11 @@
                 <div class="flex justify-between items-center mb-3">
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Balance calórico</span>
-                        <span id="goalAchievementBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">✨ Objetivo</span>
+                        <span id="goalAchievementBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold"><i data-ic="sparkles" class="w-3 h-3"></i> Objetivo</span>
                         <span id="pastPhaseBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold"></span>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <span class="text-xs text-slate-400">⌚</span>
+                        <span class="text-xs text-slate-400"><i data-ic="watch" class="w-4 h-4"></i></span>
                         <input type="number" inputmode="numeric" id="watchBurnInput" onchange="saveWatchBurn()" placeholder="kcal"
                             class="w-[4.75rem] bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-right font-bold text-brand-400 focus:outline-none focus:border-brand-500">
                     </div>
@@ -211,7 +235,7 @@
                         <div>
                             <div class="text-[10px] uppercase tracking-wide text-slate-400 font-semibold">Objetivo</div>
                             <div id="targetKcal" class="text-lg font-extrabold text-ink leading-tight">0</div>
-                            <div id="targetAdj" class="hidden text-[10px] text-brand-400 font-semibold">⌚ ajustado</div>
+                            <div id="targetAdj" class="hidden text-[10px] text-brand-400 font-semibold"><i data-ic="watch" class="w-3 h-3"></i> ajustado</div>
                         </div>
                         <div>
                             <div class="text-[10px] uppercase tracking-wide text-slate-400 font-semibold">Comido</div>
@@ -266,15 +290,16 @@
             </div>
 
             <div class="flex items-center justify-between gap-2">
-                <button onclick="openCopyDayModal()" class="flex-1 py-2.5 px-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-slate-300">📋 Copiar día</button>
-                <button onclick="openTemplatesModal()" class="flex-1 py-2.5 px-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-brand-400">⚡ Plantillas</button>
-                <button id="toggleEmptyBtn" onclick="toggleHideEmptyMeals()" class="py-2.5 px-3.5 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-slate-400" title="Ocultar/Mostrar tomas vacías" aria-label="Ocultar tomas vacías">👁️</button>
+                <button onclick="openCopyDayModal()" class="flex-1 py-2.5 px-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-slate-300"><i data-ic="copy" class="w-4 h-4"></i> Copiar día</button>
+                <button onclick="openTemplatesModal()" class="flex-1 py-2.5 px-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-brand-400"><i data-ic="bolt" class="w-4 h-4"></i> Plantillas</button>
+                <button id="toggleEmptyBtn" onclick="toggleHideEmptyMeals()" class="py-2.5 px-3.5 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-slate-400" title="Ocultar/Mostrar tomas vacías" aria-label="Ocultar tomas vacías"><i data-ic="eye" class="w-4 h-4"></i></button>
             </div>
 
+            <div id="insightCard" class="hidden"></div>
             <div id="mealsContainer" class="space-y-3"></div>
 
             <div id="waterCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center gap-3">
-                <div class="w-11 h-11 rounded-xl bg-water/15 flex items-center justify-center text-xl shrink-0">💧</div>
+                <div class="w-11 h-11 rounded-xl bg-water/15 flex items-center justify-center text-xl shrink-0 text-water"><i data-ic="droplet" class="w-6 h-6"></i></div>
                 <div class="flex-1 min-w-0">
                     <div class="flex items-baseline justify-between">
                         <span class="text-sm font-bold text-ink">Agua</span>
@@ -293,17 +318,28 @@
 
         <!-- ===== VISTA 2: ALIMENTOS ===== -->
         <section id="view-foods" class="hidden space-y-3">
+            <div class="grid grid-cols-2 gap-1 p-1 bg-slate-900 border border-slate-800 rounded-xl">
+                <button id="seg-foods" onclick="foodsSeg('foods')" class="py-2 rounded-lg text-xs font-bold bg-brand-600 text-white">Alimentos</button>
+                <button id="seg-recipes" onclick="foodsSeg('recipes')" class="py-2 rounded-lg text-xs font-bold text-slate-400">Recetas</button>
+            </div>
+            <div id="foodsPane" class="space-y-3">
             <div class="grid grid-cols-2 gap-2">
-                <button onclick="openFoodEdit(null)" class="py-3 bg-brand-600 text-white font-bold rounded-xl text-sm">＋ Nuevo alimento</button>
-                <button onclick="openFoodEdit(null, {scan: true})" class="py-3 bg-slate-900 border border-slate-800 text-brand-400 font-bold rounded-xl text-sm">📷 Código de barras</button>
+                <button onclick="openFoodEdit(null)" class="py-3 bg-brand-600 text-white font-bold rounded-xl text-sm"><i data-ic="plus" class="w-4 h-4"></i> Nuevo alimento</button>
+                <button onclick="openScanModal('db')" class="py-3 bg-slate-900 border border-slate-800 text-brand-400 font-bold rounded-xl text-sm"><i data-ic="barcode" class="w-4 h-4"></i> Escanear códigos</button>
             </div>
             <div class="flex gap-2">
                 <input type="text" id="searchDbInput" oninput="renderFoodDatabase()" placeholder="Buscar alimento o marca…" enterkeyhint="search"
                     class="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-ink focus:outline-none focus:border-brand-500">
-                <button id="favFilterBtn" onclick="toggleFavFilter()" class="px-3.5 rounded-xl border border-slate-800 bg-slate-900 text-lg text-slate-500" aria-label="Solo favoritos">★</button>
+                <button id="favFilterBtn" onclick="toggleFavFilter()" class="px-3.5 rounded-xl border border-slate-800 bg-slate-900 text-lg text-slate-500" aria-label="Solo favoritos"><i data-ic="star" class="w-5 h-5"></i></button>
             </div>
             <div id="foodCount" class="text-[11px] text-slate-400 px-1"></div>
             <div id="foodDatabaseList" class="space-y-2"></div>
+            </div>
+            <div id="recipesPane" class="hidden space-y-3">
+                <button onclick="openRecipeEditor(null)" class="w-full py-3 bg-brand-600 text-white font-bold rounded-xl text-sm"><i data-ic="plus" class="w-4 h-4"></i> Nueva receta</button>
+                <p class="text-[11px] text-slate-400 px-1">Combina ingredientes, indica cuántas raciones salen y obtén los macros por ración. Luego añádela al diario como un alimento más.</p>
+                <div id="recipeList" class="space-y-2"></div>
+            </div>
         </section>
 
         <!-- ===== VISTA 3: CALENDARIO ===== -->
@@ -328,10 +364,16 @@
                 <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
                 <div class="flex items-center justify-center flex-wrap gap-x-4 gap-y-1 mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400">
                     <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Cumplido (±10%)</span>
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Desviado</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Por debajo</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Por encima</span>
                     <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-brand-400 inline-block"></span> Entreno</span>
                     <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md ring-1 ring-brand-400 inline-block"></span> Hoy</span>
                 </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Últimas 16 semanas</h3>
+                <div id="heatmap" style="display:grid; grid-template-columns: repeat(16, 1fr); grid-auto-flow: column; grid-template-rows: repeat(7, auto); gap: 3px;"></div>
             </div>
 
             <div id="calendarDayPreview" class="hidden bg-slate-900 border border-brand-500/40 rounded-2xl p-3.5 space-y-2">
@@ -345,6 +387,26 @@
 
         <!-- ===== VISTA 4: PROGRESO ===== -->
         <section id="view-progress" class="hidden space-y-3">
+            <div id="streakTiles" class="grid grid-cols-3 gap-2"></div>
+
+            <div id="adaptiveCard" class="hidden bg-slate-900 border border-brand-500/40 rounded-2xl p-4 space-y-2"></div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Reparto de macros</h3>
+                    <span class="text-[11px] text-slate-500">media 7 días</span>
+                </div>
+                <div id="macroDonut" class="flex items-center gap-4"></div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <div class="flex justify-between items-center mb-2 gap-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Historial</h3>
+                    <div id="chartChips" class="flex gap-1.5"></div>
+                </div>
+                <div id="kcalChart"></div>
+            </div>
+
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
                 <div class="flex justify-between items-center mb-3">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Resumen semanal</h3>
@@ -368,12 +430,45 @@
         </section>
     </main>
 
+    <!-- ===== MODAL: RECETA ===== -->
+    <div id="recipeModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeRecipeEditor()">
+        <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+            <div class="sheet-handle sm:hidden"><i></i></div>
+            <div class="flex justify-between items-center">
+                <h3 id="recipeTitle" class="text-base font-bold text-ink flex items-center gap-2"><i data-ic="pot" class="w-5 h-5"></i> Nueva receta</h3>
+                <button onclick="closeRecipeEditor()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xl" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <div class="col-span-2">
+                    <label class="text-[10px] text-slate-400 block mb-1 font-semibold uppercase tracking-wide">Nombre</label>
+                    <input id="recipeName" type="text" placeholder="Ej. Lentejas de la abuela" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-ink focus:outline-none focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="text-[10px] text-slate-400 block mb-1 font-semibold uppercase tracking-wide">Raciones</label>
+                    <input id="recipeServings" type="number" inputmode="decimal" value="1" min="1" oninput="renderRecipeEditor()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-2.5 text-ink text-center font-bold focus:outline-none focus:border-brand-500">
+                </div>
+            </div>
+            <div>
+                <div class="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">Ingredientes (peso en crudo)</div>
+                <div id="recipeIngredients" class="rounded-xl border border-slate-800 divide-y divide-slate-800/70"></div>
+            </div>
+            <button onclick="openAddFoodModal(null, 'recipe')" class="w-full py-2.5 bg-brand-500/15 border border-brand-500/40 text-brand-400 rounded-xl text-sm font-bold"><i data-ic="plus" class="w-4 h-4"></i> Añadir ingrediente</button>
+            <div id="recipeSummary" class="bg-slate-800/60 rounded-xl p-3 text-xs text-slate-300 space-y-1"></div>
+            <button onclick="saveRecipe()" class="w-full py-3.5 bg-brand-600 text-white font-bold rounded-xl text-sm">Guardar receta</button>
+            <div id="recipeExtra" class="grid grid-cols-2 gap-2 hidden">
+                <button onclick="recipeToDiaryFromEditor()" class="py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-ink">Añadir al diario</button>
+                <button onclick="deleteRecipe()" class="py-2.5 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs font-semibold text-rose-400">Eliminar receta</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ===== MODAL: AÑADIR ALIMENTO ===== -->
     <div id="addFoodModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end justify-center" onclick="if(event.target===this) closeAddFoodModal()">
         <div class="sheet bg-slate-900 border-t border-slate-700 w-full max-w-md rounded-t-3xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+            <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center">
                 <div>
-                    <span class="text-[10px] uppercase tracking-wider text-brand-400 font-bold">Añadir a</span>
+                    <span id="modalMealKicker" class="text-[10px] uppercase tracking-wider text-brand-400 font-bold">Añadir a</span>
                     <h3 id="modalMealTitle" class="text-lg font-bold text-ink">Desayuno</h3>
                 </div>
                 <button onclick="closeAddFoodModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xl" aria-label="Cerrar">&times;</button>
@@ -382,17 +477,18 @@
             <div id="modalMealChips" class="flex gap-1.5 overflow-x-auto pb-0.5"></div>
 
             <div id="modalQuickTemplatesArea" class="hidden space-y-1.5">
-                <span class="text-[10px] font-bold uppercase text-amber-400">⚡ Aplicar plantilla guardada</span>
+                <span class="text-[10px] font-bold uppercase text-amber-400"><i data-ic="bolt" class="w-3 h-3"></i> Aplicar plantilla guardada</span>
                 <div id="modalTemplatesChips" class="flex gap-2 overflow-x-auto pb-1"></div>
             </div>
 
             <div class="flex gap-2">
-                <input type="text" id="modalFoodSearch" oninput="filterModalFoods()" placeholder="Buscar alimento…" enterkeyhint="search"
+                <input type="text" id="modalFoodSearch" oninput="onModalSearchInput()" placeholder="Buscar alimento…" enterkeyhint="search"
                     class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-ink focus:outline-none focus:border-brand-500">
-                <button onclick="openOnlineSearch('fill', $('modalFoodSearch').value)" class="px-3.5 bg-brand-500/15 border border-brand-500/40 text-brand-400 rounded-xl text-lg" aria-label="Buscar en internet" title="Buscar en Open Food Facts">🌐</button>
+                <button onclick="openOnlineSearch('fill', $('modalFoodSearch').value)" class="px-3.5 bg-brand-500/15 border border-brand-500/40 text-brand-400 rounded-xl text-lg" aria-label="Buscar en internet" title="Buscar en Open Food Facts"><i data-ic="globe" class="w-5 h-5"></i></button>
+                <button onclick="openScanModal('add')" class="px-3.5 bg-slate-800 border border-slate-700 text-ink rounded-xl text-lg" aria-label="Escanear código de barras" title="Escanear código de barras"><i data-ic="barcode" class="w-5 h-5"></i></button>
             </div>
 
-            <div id="modalFoodList" class="max-h-52 overflow-y-auto rounded-xl border border-slate-800 divide-y divide-slate-800/70"></div>
+            <div id="modalFoodList" class="max-h-60 overflow-y-auto rounded-xl border border-slate-800 divide-y divide-slate-800/70"></div>
 
             <div class="bg-slate-800/60 rounded-xl p-3 space-y-2.5">
                 <div id="modalSelName" class="text-sm font-bold text-ink truncate">—</div>
@@ -405,7 +501,7 @@
                         <label class="text-[10px] text-slate-400 block mb-1 font-semibold uppercase tracking-wide">Unidad</label>
                         <select id="modalUnit" onchange="onModalUnitChange()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-2 text-ink"></select>
                     </div>
-                    <div>
+                    <div id="modalStatusWrap">
                         <label class="text-[10px] text-slate-400 block mb-1 font-semibold uppercase tracking-wide">Estado</label>
                         <select id="modalFoodStatus" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-2 text-ink">
                             <option value="eaten">Comido</option>
@@ -416,13 +512,14 @@
                 <div id="modalPreview" class="text-xs text-slate-300 min-h-[1rem]"></div>
             </div>
 
-            <button onclick="confirmAddFoodToDay()" class="w-full py-3.5 bg-brand-600 text-white font-bold rounded-xl text-sm shadow-lg">Añadir alimento</button>
+            <button id="modalConfirmBtn" onclick="confirmAddFoodToDay()" class="w-full py-3.5 bg-brand-600 text-white font-bold rounded-xl text-sm shadow-lg">Añadir alimento</button>
         </div>
     </div>
 
     <!-- ===== MODAL: EDITAR ALIMENTO DEL DÍA ===== -->
     <div id="editItemModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end justify-center" onclick="if(event.target===this) closeEditItem()">
         <div class="sheet bg-slate-900 border-t border-slate-700 w-full max-w-md rounded-t-3xl p-5 space-y-3.5" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+            <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center gap-3">
                 <div class="min-w-0">
                     <span class="text-[10px] uppercase tracking-wider text-brand-400 font-bold">Editar</span>
@@ -458,6 +555,7 @@
     <!-- ===== MODAL: ALTA / EDICIÓN DE ALIMENTO (BASE DE DATOS) ===== -->
     <div id="foodEditModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeFoodEdit()">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+            <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center">
                 <h3 id="foodEditTitle" class="text-base font-bold text-ink">Nuevo alimento</h3>
                 <button onclick="closeFoodEdit()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xl" aria-label="Cerrar">&times;</button>
@@ -466,11 +564,11 @@
             <div class="flex items-center gap-3">
                 <div id="foodImgPreview" class="shrink-0"></div>
                 <div class="flex-1 grid grid-cols-2 gap-2">
-                    <label class="py-2.5 text-center bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-ink cursor-pointer">📷 Foto
+                    <label class="py-2.5 text-center bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-ink cursor-pointer"><i data-ic="camera" class="w-4 h-4"></i> Foto
                         <input type="file" id="foodImgFile" accept="image/*" onchange="onFoodImgFile(event)" class="hidden">
                     </label>
-                    <button onclick="openOnlineSearch('photo')" class="py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-ink">🔎 Foto online</button>
-                    <button onclick="openOnlineSearch('fill')" class="col-span-2 py-2.5 bg-brand-500/15 border border-brand-500/40 text-brand-400 rounded-xl text-xs font-bold">🌐 Buscar en Open Food Facts</button>
+                    <button onclick="openOnlineSearch('photo')" class="py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-ink"><i data-ic="search" class="w-4 h-4"></i> Foto online</button>
+                    <button onclick="openOnlineSearch('fill')" class="col-span-2 py-2.5 bg-brand-500/15 border border-brand-500/40 text-brand-400 rounded-xl text-xs font-bold"><i data-ic="globe" class="w-4 h-4"></i> Buscar en Open Food Facts</button>
                 </div>
             </div>
 
@@ -479,7 +577,7 @@
                 <div class="flex gap-2">
                     <input type="text" id="barcodeInput" inputmode="numeric" placeholder="Código EAN" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-ink focus:outline-none focus:border-brand-500">
                     <button onclick="lookupBarcode()" class="px-3 bg-brand-500/20 border border-brand-500/40 text-brand-400 font-bold rounded-lg text-sm">Buscar</button>
-                    <button id="scanBtn" onclick="toggleScan()" class="px-3 bg-slate-900 border border-slate-700 rounded-lg text-base" aria-label="Escanear con cámara">📷</button>
+                    <button id="scanBtn" onclick="toggleScan()" class="px-3 bg-slate-900 border border-slate-700 rounded-lg text-base" aria-label="Escanear con cámara"><i data-ic="camera" class="w-5 h-5"></i></button>
                 </div>
                 <div id="scanRegion" class="hidden rounded-xl overflow-hidden bg-black">
                     <video id="scanVideo" playsinline muted class="w-full max-h-52 object-cover"></video>
@@ -525,8 +623,9 @@
     <!-- ===== MODAL: BUSCAR EN INTERNET (Open Food Facts) ===== -->
     <div id="onlineModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('onlineModal')">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+            <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center">
-                <h3 id="onlineTitle" class="text-base font-bold text-ink">🌐 Buscar en Open Food Facts</h3>
+                <h3 id="onlineTitle" class="text-base font-bold text-ink"><i data-ic="globe" class="w-5 h-5"></i> Buscar en Open Food Facts</h3>
                 <button onclick="closeModal('onlineModal')" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xl" aria-label="Cerrar">&times;</button>
             </div>
             <div class="flex gap-2">
@@ -540,11 +639,42 @@
         </div>
     </div>
 
+    <!-- ===== MODAL: ESCÁNER CONTINUO ===== -->
+    <div id="scanModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeScanModal()">
+        <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+            <div class="sheet-handle sm:hidden"><i></i></div>
+            <div class="flex justify-between items-center">
+                <div>
+                    <h3 class="text-base font-bold text-ink flex items-center gap-2"><i data-ic="barcode" class="w-5 h-5"></i> Escanear códigos</h3>
+                    <p id="scan2Hint" class="text-[11px] text-slate-400"></p>
+                </div>
+                <button onclick="closeScanModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xl" aria-label="Cerrar">&times;</button>
+            </div>
+            <div id="scan2Box" class="hidden relative rounded-xl overflow-hidden bg-black" style="aspect-ratio: 4/3;">
+                <video id="scan2Video" playsinline muted class="w-full h-full object-cover"></video>
+                <div id="scan2Fallback" class="absolute inset-0"></div>
+                <div class="absolute left-6 right-6 top-1/2 h-0.5 bg-rose-500/80 pointer-events-none"></div>
+            </div>
+            <button id="scan2Toggle" onclick="toggleScan2()" class="w-full py-3 bg-brand-600 text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2"><i data-ic="camera" class="w-4 h-4"></i> Iniciar cámara</button>
+            <div class="flex gap-2">
+                <input id="scan2Manual" type="text" inputmode="numeric" placeholder="O escribe el código (EAN)" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-ink focus:outline-none focus:border-brand-500">
+                <button onclick="scanManual()" class="px-4 bg-slate-800 border border-slate-700 text-ink rounded-xl text-sm font-semibold">Buscar</button>
+            </div>
+            <div id="scan2Status" class="text-xs text-slate-400 min-h-[1rem]"></div>
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Historial de escaneos</span>
+                <button onclick="clearScans()" class="text-[11px] text-slate-400 underline">Borrar historial</button>
+            </div>
+            <div id="scan2List" class="rounded-xl border border-slate-800 divide-y divide-slate-800/70 max-h-60 overflow-y-auto"></div>
+        </div>
+    </div>
+
     <!-- ===== MODAL: COPIAR DÍA ===== -->
     <div id="copyDayModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('copyDayModal')">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+            <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center">
-                <h3 class="text-base font-bold text-ink">📋 Copiar comidas de otro día</h3>
+                <h3 class="text-base font-bold text-ink"><i data-ic="copy" class="w-5 h-5"></i> Copiar comidas de otro día</h3>
                 <button onclick="closeModal('copyDayModal')" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xl" aria-label="Cerrar">&times;</button>
             </div>
             <div>
@@ -574,11 +704,12 @@
     <!-- ===== MODAL: PLANTILLAS ===== -->
     <div id="templatesModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeTemplatesModal()">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[85vh] overflow-y-auto space-y-4" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+            <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center border-b border-slate-800 pb-3">
-                <h3 class="text-base font-bold text-ink">⚡ Plantillas de comidas</h3>
+                <h3 class="text-base font-bold text-ink"><i data-ic="bolt" class="w-5 h-5"></i> Plantillas de comidas</h3>
                 <button onclick="closeTemplatesModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xl" aria-label="Cerrar">&times;</button>
             </div>
-            <p class="text-xs text-slate-400">Guarda cualquier toma pulsando 💾 en su tarjeta del diario, o aplícalas desde aquí.</p>
+            <p class="text-xs text-slate-400">Guarda cualquier toma pulsando el icono de guardar en su tarjeta del diario, o aplícalas desde aquí.</p>
             <div id="templatesListContainer" class="space-y-2.5"></div>
         </div>
     </div>
@@ -586,14 +717,15 @@
     <!-- ===== MODAL: AJUSTES ===== -->
     <div id="settingsModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeSettingsModal()">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-4" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+            <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center border-b border-slate-800 pb-3">
-                <h3 class="text-base font-bold text-ink">⚙️ Ajustes</h3>
+                <h3 class="text-base font-bold text-ink"><i data-ic="settings" class="w-5 h-5"></i> Ajustes</h3>
                 <button onclick="closeSettingsModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xl" aria-label="Cerrar">&times;</button>
             </div>
 
             <!-- Calculadora -->
             <div class="bg-slate-800/70 border border-brand-500/30 rounded-xl p-3 space-y-2.5">
-                <h4 class="text-xs font-bold uppercase text-brand-400">🧮 Calculadora de objetivos</h4>
+                <h4 class="text-xs font-bold uppercase text-brand-400"><i data-ic="calc" class="w-4 h-4"></i> Calculadora de objetivos</h4>
                 <div class="text-[11px] text-slate-400">Con % de grasa usa Katch-McArdle; sin él, Mifflin-St Jeor (necesita altura, edad y sexo).</div>
                 <div class="grid grid-cols-3 gap-2">
                     <div>
@@ -639,7 +771,7 @@
 
             <!-- Watch -->
             <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-2.5">
-                <h4 class="text-xs font-bold uppercase text-slate-400">⌚ Uso del gasto del Watch</h4>
+                <h4 class="text-xs font-bold uppercase text-slate-400"><i data-ic="watch" class="w-4 h-4"></i> Uso del gasto del Watch</h4>
                 <select id="setWatchMode" onchange="toggleWatchRefBox()" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-ink">
                     <option value="info">Solo informativo (no cambia el objetivo)</option>
                     <option value="adjust">Corregir el objetivo según el Watch</option>
@@ -661,29 +793,39 @@
 
             <!-- Agua -->
             <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-2">
-                <h4 class="text-xs font-bold uppercase text-slate-400">💧 Objetivo de agua (ml al día)</h4>
+                <h4 class="text-xs font-bold uppercase text-slate-400"><i data-ic="droplet" class="w-4 h-4"></i> Objetivo de agua (ml al día)</h4>
                 <input type="number" id="setWaterGoal" inputmode="numeric" placeholder="2000" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-center font-bold text-ink">
             </div>
 
             <!-- Apariencia -->
             <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-2">
-                <h4 class="text-xs font-bold uppercase text-slate-400">🎨 Apariencia</h4>
+                <h4 class="text-xs font-bold uppercase text-slate-400"><i data-ic="palette" class="w-4 h-4"></i> Apariencia</h4>
                 <select id="setTheme" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-ink">
                     <option value="dark">Tema oscuro</option>
                     <option value="light">Tema claro</option>
                     <option value="auto">Automático (sistema)</option>
                 </select>
+                <div class="text-[10px] font-bold uppercase text-slate-400 pt-1">Color de acento</div>
+                <div id="accentSwatches" class="flex gap-2 flex-wrap"></div>
+            </div>
+
+            <!-- Funciones opcionales -->
+            <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-2.5">
+                <h4 class="text-xs font-bold uppercase text-slate-400"><i data-ic="sparkles" class="w-4 h-4"></i> Funciones</h4>
+                <label class="flex items-start gap-2.5 text-xs text-ink"><input type="checkbox" id="setLiveOff" class="mt-0.5 w-4 h-4"><span><b>Búsqueda en vivo (Open Food Facts)</b><br><span class="text-slate-400">Al escribir al añadir un alimento, muestra también resultados de internet (necesita conexión).</span></span></label>
+                <label class="flex items-start gap-2.5 text-xs text-ink"><input type="checkbox" id="setAdaptive" class="mt-0.5 w-4 h-4"><span><b>Sugerencias de objetivo adaptativas</b><br><span class="text-slate-400">En Progreso estima tu gasto real según tu peso y lo que comes y te propone ajustar objetivos. Nunca los cambia solo.</span></span></label>
+                <button onclick="closeSettingsModal(); openOnboarding(true)" class="w-full py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs font-semibold text-ink">Repetir asistente de objetivos</button>
             </div>
 
             <button onclick="saveTargetsConfig()" class="w-full py-3.5 bg-brand-600 text-white font-bold rounded-xl text-sm">Guardar ajustes</button>
 
             <!-- Backup -->
             <div class="pt-3 border-t border-slate-800 space-y-2">
-                <h4 class="text-xs font-bold uppercase text-slate-400">💾 Copia de seguridad (JSON)</h4>
+                <h4 class="text-xs font-bold uppercase text-slate-400"><i data-ic="save" class="w-4 h-4"></i> Copia de seguridad (JSON)</h4>
                 <div class="grid grid-cols-2 gap-2">
-                    <button onclick="exportBackupJSON()" class="py-2.5 px-3 bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-emerald-400">⬇️ Exportar datos</button>
+                    <button onclick="exportBackupJSON()" class="py-2.5 px-3 bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-emerald-400"><i data-ic="download" class="w-4 h-4"></i> Exportar datos</button>
                     <label class="py-2.5 px-3 bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-amber-400 text-center cursor-pointer">
-                        ⬆️ Importar JSON
+                        <span class="inline-flex items-center gap-1"><i data-ic="upload" class="w-4 h-4"></i> Importar JSON</span>
                         <input type="file" id="importJsonInput" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden">
                     </label>
                 </div>
@@ -731,6 +873,14 @@
         </button>
     </nav>
 
+    <!-- ===== ASISTENTE INICIAL ===== -->
+    <div id="onboardModal" class="modal fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="sheet bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4">
+            <div id="obDots" class="flex justify-center gap-1.5"></div>
+            <div id="obBody"></div>
+        </div>
+    </div>
+
     <!-- Tailwind (al final para que la pantalla de carga se pinte antes) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -766,6 +916,8 @@
             { id: 'merienda', label: 'Merienda', icon: '🍎', color: 'bg-rose-400' },
             { id: 'cena',     label: 'Cena',     icon: '🌙', color: 'bg-indigo-400' }
         ];
+        const MEAL_IC = { desayuno: 'sunrise', almuerzo: 'coffee', comida: 'utensils', merienda: 'apple', cena: 'moon' };
+        MEAL_TYPES.forEach(m => { m.ic = MEAL_IC[m.id]; });
         const PHASE_LABEL = { deficit: 'Déficit', maintenance: 'Mantenimiento', surplus: 'Superávit' };
         const RING_C = 2 * Math.PI * 42;
 
@@ -778,6 +930,60 @@
         const r1 = v => Math.round(v * 10) / 10;
         const newUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
         const signed = n => (n > 0 ? '+' : '') + n;
+
+        /* =====================================================
+           ICONOS SVG PROPIOS
+        ===================================================== */
+        const ICONS = {
+            plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', check: '<path d="M20 6 9 17l-5-5"/>',
+            star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+            clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+            globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+            search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+            camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+            droplet: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+            bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+            eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+            copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+            save: '<path d="M5 3h11l4 4v14H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
+            download: '<path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/>', upload: '<path d="M12 15V3m-5 5 5-5 5 5M4 21h16"/>',
+            alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.01"/>',
+            settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+            calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+            watch: '<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>',
+            palette: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.5-1.2.3-2.3 1.6-2.3H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
+            'trend-down': '<path d="m3 7 6 6 4-4 8 8M21 11v6h-6"/>', 'trend-up': '<path d="m3 17 6-6 4 4 8-8M21 13V7h-6"/>',
+            scale: '<path d="M12 3v18M5 21h14M5 7h14M5 7l-3 8a3.5 3.5 0 0 0 6 0zM19 7l-3 8a3.5 3.5 0 0 0 6 0z"/>',
+            sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+            dumbbell: '<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>',
+            sofa: '<path d="M4 11V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3M2 13a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v5H2zM5 18v2M19 18v2"/>',
+            hourglass: '<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
+            sunrise: '<path d="M12 3v4M5.6 8.6l2.2 2.2M18.4 8.6l-2.2 2.2M3 18h18M7 18a5 5 0 0 1 10 0M9 21h6"/>',
+            coffee: '<path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M7 3v2M11 3v2"/>',
+            utensils: '<path d="M6 3v7a2 2 0 0 0 4 0V3M8 3v18M17 21V3c-2.5 1-4 4-4 8h4"/>',
+            apple: '<path d="M12 7c-2-2-7-1-7 5 0 5 3 9 5 9 1 0 1.5-.6 2-.6s1 .6 2 .6c2 0 5-4 5-9 0-6-5-7-7-5zM12 7c0-2 1-3.5 3-4"/>',
+            moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+            trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+            barcode: '<path d="M4 5v14M7 5v14M11 5v14M14 5v14M18 5v14M20 5v14"/>',
+            book: '<path d="M4 4h6a3 3 0 0 1 2 1 3 3 0 0 1 2-1h6v15h-6a3 3 0 0 0-2 1 3 3 0 0 0-2-1H4z"/><path d="M12 5v15"/>',
+            flame: '<path d="M12 22c4 0 7-3 7-7 0-3-2-5-3-7-1 2-2 3-3 3 0-4-1-7-4-9 0 4-4 6-4 12 0 4 3 8 7 8z"/>',
+            chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+            image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-9 9"/>',
+            target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+            history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 8v5l3 2"/>',
+            pot: '<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 10h20M8 6c0-2 1-2 1-4M12 6c0-2 1-2 1-4M16 6c0-2 1-2 1-4"/>',
+            chevron: '<path d="m9 6 6 6-6 6"/>'
+        };
+        function ic(name, cls = 'w-4 h-4', fill) {
+            return `<svg class="${cls} inline-block align-[-0.15em] shrink-0" viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+        }
+        function hydrateIcons(root) {
+            (root || document).querySelectorAll('i[data-ic]').forEach(el => {
+                const t = document.createElement('template');
+                t.innerHTML = ic(el.dataset.ic, el.className || 'w-4 h-4', el.hasAttribute('data-fill'));
+                el.replaceWith(t.content.firstChild);
+            });
+        }
 
         // Fechas LOCALES (toISOString devolvía la fecha UTC y descuadraba el día cerca de medianoche)
         function toLocalISO(d) {
@@ -802,7 +1008,7 @@
         }
         function lsSet(k, v) {
             try { localStorage.setItem(k, JSON.stringify(v)); }
-            catch (e) { if (!storageWarned) { storageWarned = true; toast('⚠️ No se pudo guardar: almacenamiento lleno o bloqueado'); } }
+            catch (e) { if (!storageWarned) { storageWarned = true; toast('No se pudo guardar: almacenamiento lleno o bloqueado'); } }
         }
 
         /* =====================================================
@@ -824,7 +1030,7 @@
             maintenance: { train: { kcal: 2500, pro: 170, carb: 300, fat: 68 }, rest: { kcal: 2250, pro: 170, carb: 230, fat: 72 } },
             surplus:     { train: { kcal: 2850, pro: 170, carb: 375, fat: 74 }, rest: { kcal: 2550, pro: 170, carb: 300, fat: 75 } }
         };
-        const defaultSettings = { theme: 'light', watchMode: 'info', watchRefTrain: '', watchRefRest: '', waterGoal: 2000, profile: {} };
+        const defaultSettings = { theme: 'light', watchMode: 'info', watchRefTrain: '', watchRefRest: '', waterGoal: 2000, profile: {}, liveOff: true, adaptive: false, accent: 'green' };
 
         let selectedDate = todayStr();
         let lastKnownToday = selectedDate;
@@ -838,6 +1044,7 @@
         let foodsOnlyFav = false;
         let weightRange = 30;
 
+        const FIRST_RUN = !localStorage.getItem('mt_logs') && !localStorage.getItem('mt_foods');
         let foodsDB = lsGet('mt_foods', null) || clone(defaultFoods);
         let targetsConfig = lsGet('mt_targets', null) || clone(defaultTargets);
         let appLogs = lsGet('mt_logs', {});
@@ -872,6 +1079,9 @@
             if (!weights || typeof weights !== 'object') weights = {};
             settings = Object.assign(clone(defaultSettings), settings);
             if (!settings.profile || typeof settings.profile !== 'object') settings.profile = {};
+            installGenerics();
+            if (settings.onboarded === undefined) settings.onboarded = !FIRST_RUN;
+            if (!Array.isArray(recipes)) recipes = [];
             if (!settings.designV2) { settings.theme = 'light'; settings.designV2 = true; } // nuevo diseño: tema claro por defecto
         }
 
@@ -890,6 +1100,7 @@
             lsSet('mt_targets', targetsConfig);
             lsSet('mt_logs', appLogs);
             lsSet('mt_templates', mealTemplates);
+            lsSet('mt_recipes', recipes);
             lsSet('mt_weights', weights);
             lsSet('mt_settings', settings);
             try { localStorage.setItem('mt_phase', currentPhase); } catch (e) {}
@@ -1135,10 +1346,10 @@
             const toggleBtn = $('dayTypeToggle');
             if (dayData.isTrainingDay) {
                 toggleBtn.className = 'flex items-center justify-center gap-1.5 text-xs font-bold rounded-xl px-2.5 py-3.5 bg-brand-500/20 text-brand-400 border border-brand-500/40';
-                toggleBtn.textContent = '🏋️ Día de entreno';
+                toggleBtn.innerHTML = ic('dumbbell') + ' Día de entreno';
             } else {
                 toggleBtn.className = 'flex items-center justify-center gap-1.5 text-xs font-bold rounded-xl px-2.5 py-3.5 bg-slate-800 text-slate-300 border border-slate-700';
-                toggleBtn.textContent = '🛋️ Día de descanso';
+                toggleBtn.innerHTML = ic('sofa') + ' Día de descanso';
             }
 
             // Fase guardada en días pasados
@@ -1174,7 +1385,7 @@
             // Planeado
             const pr = $('plannedRow');
             if (plannedKcal > 0) {
-                pr.textContent = `⏳ Planeado +${plannedKcal} kcal · proyectado ${eatenKcal + plannedKcal} / ${targetKcal}`;
+                pr.innerHTML = `${ic('hourglass','w-3.5 h-3.5')} Planeado +${plannedKcal} kcal · proyectado ${eatenKcal + plannedKcal} / ${targetKcal}`;
                 pr.classList.remove('hidden');
             } else pr.classList.add('hidden');
 
@@ -1213,6 +1424,7 @@
         }
 
         function renderMeals(dayData, eatenKcal) {
+            renderInsight(dayData);
             const html = [];
             const foodMap = new Map(foodsDB.map(f => [f.id, f]));
             MEAL_TYPES.forEach(meal => {
@@ -1232,12 +1444,14 @@
                     } else {
                         itemsHtml = mealItems.map(item => {
                             const isPlanned = item.status === 'planned';
-                            const food = item.foodId ? foodMap.get(item.foodId) : null;
+                            const food = item.foodId ? foodMap.get(item.foodId) : (item.recipeId ? { recipe: true } : null);
                             const qtyText = item.portion
                                 ? `${fmtQty(item.portion.qty)} × ${esc(item.portion.label)} <span class="text-slate-500">(${r0(item.grams)} g)</span>`
                                 : `${r1(item.grams)} g`;
                             return `
-                            <div onclick="openEditItem('${item.uid}')" class="flex items-center gap-3 px-3.5 py-2.5 border-t border-slate-800/70 cursor-pointer active:bg-slate-800/50 ${isPlanned ? 'bg-slate-800/20' : ''}">
+                            <div class="swipe-wrap border-t border-slate-800/70">
+                            <button onclick="removeItem('${item.uid}')" class="absolute inset-y-0 right-0 w-20 bg-rose-600 text-white text-[11px] font-bold flex flex-col items-center justify-center gap-0.5" aria-label="Eliminar">${ic('trash', 'w-4 h-4')}Borrar</button>
+                            <div data-swipe onclick="rowTap(event,'${item.uid}')" class="swipe-row relative flex items-center gap-3 px-3.5 py-2.5 bg-slate-900 cursor-pointer">
                                 ${thumbHtml(food, item.name)}
                                 <div class="flex-1 min-w-0">
                                     <div class="flex items-center gap-1.5">
@@ -1253,8 +1467,8 @@
                                 </div>
                                 <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
                                     ${isPlanned ? `<button onclick="markAsEaten('${item.uid}')" class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-bold" aria-label="Marcar como comido">✓</button>` : ''}
-                                    <button onclick="removeItem('${item.uid}')" class="w-7 h-7 rounded-full text-slate-500 active:text-rose-400 flex items-center justify-center text-sm" aria-label="Eliminar">✕</button>
                                 </div>
+                            </div>
                             </div>`;
                         }).join('');
                     }
@@ -1271,7 +1485,7 @@
                             <span class="w-1.5 h-9 rounded-full ${meal.color}"></span>
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5">
-                                    <span class="text-base">${meal.icon}</span>
+                                    <span class="text-brand-400">${ic(meal.ic || 'utensils', 'w-[18px] h-[18px]')}</span>
                                     <span class="text-sm font-bold text-ink">${meal.label}</span>
                                     <span class="text-xs font-bold text-brand-400">${mealKcal} kcal</span>
                                     ${pct > 0 ? `<span class="text-[10px] text-slate-400">(${pct}%)</span>` : ''}
@@ -1280,34 +1494,479 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            ${mealItems.length > 0 ? `<button onclick="saveMealAsTemplate('${meal.id}')" class="w-9 h-9 rounded-full bg-slate-800 text-amber-400 text-sm flex items-center justify-center" aria-label="Guardar como plantilla">💾</button>` : ''}
+                            ${mealItems.length > 0 ? `<button onclick="saveMealAsTemplate('${meal.id}')" class="w-9 h-9 rounded-full bg-slate-800 text-amber-400 text-sm flex items-center justify-center" aria-label="Guardar como plantilla">${ic('save')}</button>` : ''}
                             <button onclick="openAddFoodModal('${meal.id}')" class="w-9 h-9 rounded-full bg-brand-500/20 text-brand-400 active:bg-brand-600 active:text-white flex items-center justify-center font-bold text-xl" aria-label="Añadir alimento">+</button>
                         </div>
                     </div>
                     <div>${itemsHtml}</div>
                 </div>`);
             });
-            if (!html.length) html.push(`<div class="text-center text-xs text-slate-500 py-8">No hay tomas con alimentos. Pulsa 👁️ para mostrarlas todas.</div>`);
+            if (!html.length) html.push(`<div class="text-center text-xs text-slate-500 py-8">No hay tomas con alimentos. Pulsa el icono del ojo para mostrarlas todas.</div>`);
             $('mealsContainer').innerHTML = html.join('');
         }
         const fmtQty = q => (Math.round(q * 100) / 100).toString();
+
+
+        /* =====================================================
+           RECETAS
+        ===================================================== */
+        let recipes = lsGet('mt_recipes', []);
+        let recipeDraft = null, editingRecipeId = null, foodsSegment = 'foods';
+        function recipeTotals(r) {
+            const t = { kcal: 0, pro: 0, carb: 0, fat: 0, grams: 0 };
+            (r.ingredients || []).forEach(i => {
+                const k = i.grams / 100;
+                t.kcal += i.per.kcal * k; t.pro += i.per.pro * k; t.carb += i.per.carb * k; t.fat += i.per.fat * k; t.grams += i.grams;
+            });
+            return t;
+        }
+        function recipeAsFood(r) {
+            const t = recipeTotals(r), sv = Math.max(1, num(r.servings, 1));
+            const g = t.grams || 100;
+            return {
+                id: 'r:' + r.id, rid: r.id, rref: r, recipe: true, name: r.name,
+                kcal: r1(t.kcal / g * 100), pro: r1(t.pro / g * 100), carb: r1(t.carb / g * 100), fat: r1(t.fat / g * 100),
+                perServing: { kcal: t.kcal / sv, pro: t.pro / sv, carb: t.carb / sv, fat: t.fat / sv },
+                units: [{ label: 'ración', grams: g / sv }], last: r.last
+            };
+        }
+        function foodsSeg(s) {
+            foodsSegment = s;
+            $('foodsPane').classList.toggle('hidden', s !== 'foods');
+            $('recipesPane').classList.toggle('hidden', s !== 'recipes');
+            [['foods', 'seg-foods'], ['recipes', 'seg-recipes']].forEach(([k, id]) => {
+                $(id).className = 'py-2 rounded-lg text-xs font-bold ' + (k === s ? 'bg-brand-600 text-white' : 'text-slate-400');
+            });
+        }
+        function renderRecipes() {
+            const box = $('recipeList'); if (!box) return;
+            box.innerHTML = recipes.length ? recipes.map(r => {
+                const f = recipeAsFood(r), ps = f.perServing;
+                return `<div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl flex items-center gap-3">
+                    <div onclick="openRecipeEditor(${r.id})" class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+                        ${thumbHtml({ recipe: true }, r.name, 'w-14 h-14', 'text-2xl')}
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold text-ink leading-snug">${esc(r.name)}</div>
+                            <div class="text-xs text-slate-400 mt-0.5"><strong class="text-slate-200">${r0(ps.kcal)} kcal</strong> / ración · <span class="text-rose-400">P ${r0(ps.pro)}</span> · <span class="text-amber-400">C ${r0(ps.carb)}</span> · <span class="text-violet-400">G ${r0(ps.fat)}</span></div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">${r.ingredients.length} ingredientes · ${fmtQty(num(r.servings, 1))} ración${num(r.servings, 1) === 1 ? '' : 'es'}</div>
+                        </div>
+                    </div>
+                    <button onclick="recipeToDiary(${r.id})" class="w-10 h-10 rounded-full bg-brand-500/20 text-brand-400 flex items-center justify-center shrink-0" aria-label="Añadir al diario">${ic('plus', 'w-5 h-5')}</button>
+                </div>`;
+            }).join('') : `<div class="text-center text-xs text-slate-500 py-8">Aún no tienes recetas.</div>`;
+        }
+        function openRecipeEditor(id) {
+            editingRecipeId = id;
+            const r = id ? recipes.find(x => x.id === id) : null;
+            recipeDraft = r ? clone(r) : { name: '', servings: 1, ingredients: [] };
+            $('recipeTitle').innerHTML = ic('pot', 'w-5 h-5') + (r ? ' Editar receta' : ' Nueva receta');
+            $('recipeName').value = recipeDraft.name;
+            $('recipeServings').value = recipeDraft.servings;
+            $('recipeExtra').classList.toggle('hidden', !r);
+            renderRecipeEditor();
+            openModal('recipeModal');
+        }
+        function closeRecipeEditor() { closeModal('recipeModal'); recipeDraft = null; editingRecipeId = null; }
+        function renderRecipeEditor() {
+            if (!recipeDraft) return;
+            recipeDraft.servings = Math.max(1, num($('recipeServings').value, 1));
+            const ing = recipeDraft.ingredients;
+            $('recipeIngredients').innerHTML = ing.length ? ing.map((i, n) => `
+                <div class="flex items-center gap-2 px-3 py-2">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-semibold text-ink truncate">${esc(i.name)}</div>
+                        <div class="text-[11px] text-slate-400">${r0(i.per.kcal * i.grams / 100)} kcal</div>
+                    </div>
+                    <input type="number" inputmode="decimal" value="${r1(i.grams)}" onchange="setIngGrams(${n}, this.value)" class="w-20 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-ink text-center font-bold text-sm">
+                    <span class="text-[11px] text-slate-400">g</span>
+                    <button onclick="removeIng(${n})" class="w-8 h-8 rounded-full text-slate-500 flex items-center justify-center" aria-label="Quitar">${ic('x', 'w-4 h-4')}</button>
+                </div>`).join('') : `<div class="p-4 text-center text-xs text-slate-500">Añade los ingredientes de la receta.</div>`;
+            const f = recipeAsFood(recipeDraft), ps = f.perServing, t = recipeTotals(recipeDraft);
+            $('recipeSummary').innerHTML = `<div class="font-bold text-ink text-sm">Por ración: ${r0(ps.kcal)} kcal</div>
+                <div><span class="text-rose-400">P ${r1(ps.pro)}</span> · <span class="text-amber-400">C ${r1(ps.carb)}</span> · <span class="text-violet-400">G ${r1(ps.fat)}</span> · ${r0(t.grams / recipeDraft.servings)} g</div>
+                <div class="text-slate-400">Total: ${r0(t.kcal)} kcal · ${r0(t.grams)} g en ${fmtQty(recipeDraft.servings)} ración${recipeDraft.servings === 1 ? '' : 'es'}</div>`;
+        }
+        function setIngGrams(n, v) { const g = num(v); if (g > 0 && recipeDraft.ingredients[n]) recipeDraft.ingredients[n].grams = g; renderRecipeEditor(); }
+        function removeIng(n) { recipeDraft.ingredients.splice(n, 1); renderRecipeEditor(); }
+        function saveRecipe() {
+            const name = $('recipeName').value.trim();
+            if (!name) { toast('Ponle un nombre a la receta'); return; }
+            if (!recipeDraft.ingredients.length) { toast('Añade al menos un ingrediente'); return; }
+            recipeDraft.name = name;
+            recipeDraft.servings = Math.max(1, num($('recipeServings').value, 1));
+            if (editingRecipeId) {
+                const i = recipes.findIndex(x => x.id === editingRecipeId);
+                if (i >= 0) recipes[i] = Object.assign({}, recipes[i], recipeDraft, { id: editingRecipeId });
+            } else {
+                recipes.unshift(Object.assign({}, recipeDraft, { id: Date.now() }));
+            }
+            saveData(); triggerHaptic('success');
+            closeRecipeEditor(); renderRecipes();
+            toast('Receta guardada');
+        }
+        async function deleteRecipe() {
+            if (!editingRecipeId) return;
+            if (!await confirmDialog('¿Eliminar esta receta? Los días ya registrados no cambian.', 'Eliminar', true)) return;
+            recipes = recipes.filter(x => x.id !== editingRecipeId);
+            saveData(); closeRecipeEditor(); renderRecipes();
+        }
+        function recipeToDiary(id) {
+            if (currentTab !== 'diary') switchTab('diary');
+            openAddFoodModal(suggestMeal(), 'diary');
+            chooseFoodInAddModal('r:' + id);
+        }
+        function recipeToDiaryFromEditor() { const id = editingRecipeId; closeRecipeEditor(); if (id) recipeToDiary(id); }
+
+        /* =====================================================
+           ALIMENTOS GENÉRICOS PREINSTALADOS (valores orientativos por 100 g)
+        ===================================================== */
+        const GENERIC_RAW = `# FRUTAS
+Manzana|52|0.3|13.8|0.2|unidad=180
+Plátano|89|1.1|22.8|0.3|unidad=120
+Naranja|47|0.9|11.8|0.1|unidad=180
+Mandarina|53|0.8|13.3|0.3|unidad=80
+Pera|57|0.4|15.2|0.1|unidad=170
+Fresas|32|0.7|7.7|0.3|puñado=100
+Uvas|69|0.7|18|0.2|racimo=150
+Kiwi|61|1.1|14.7|0.5|unidad=75
+Piña|50|0.5|13.1|0.1|rodaja=80
+Sandía|30|0.6|7.6|0.2|tajada=300
+Melón|34|0.8|8.2|0.2|tajada=200
+Melocotón|39|0.9|9.5|0.3|unidad=150
+Nectarina|44|1.1|10.6|0.3|unidad=140
+Albaricoque|48|1.4|11.1|0.4|unidad=40
+Cerezas|63|1.1|16|0.2|puñado=80
+Ciruela|46|0.7|11.4|0.3|unidad=60
+Mango|60|0.8|15|0.4|unidad=250
+Arándanos|57|0.7|14.5|0.3|puñado=50
+Frambuesas|52|1.2|11.9|0.7|puñado=50
+Aguacate|160|2|8.5|14.7|unidad=150
+Limón|29|1.1|9.3|0.3|unidad=100
+Pomelo|42|0.8|10.7|0.1|unidad=250
+Higos|74|0.8|19.2|0.3|unidad=50
+Granada|83|1.7|18.7|1.2|unidad=200
+Papaya|43|0.5|11|0.3|
+Coco rallado|660|6.9|6.2|64|cucharada=8
+Dátiles|282|2.5|75|0.4|unidad=8
+Pasas|299|3.1|79.2|0.5|puñado=30
+Orejones de albaricoque|241|3.4|62.6|0.5|unidad=8
+Ciruelas pasas|240|2.2|64|0.4|unidad=10
+# VERDURAS Y HORTALIZAS
+Tomate|18|0.9|3.9|0.2|unidad=150
+Lechuga|15|1.4|2.9|0.2|plato=60
+Espinacas|23|2.9|3.6|0.4|plato=80
+Zanahoria|41|0.9|9.6|0.2|unidad=80
+Cebolla|40|1.1|9.3|0.1|unidad=110
+Ajo|149|6.4|33|0.5|diente=5
+Pimiento rojo|31|1|6|0.3|unidad=150
+Pimiento verde|20|0.9|4.6|0.2|unidad=120
+Calabacín|17|1.2|3.1|0.3|unidad=200
+Berenjena|25|1|5.9|0.2|unidad=250
+Brócoli|34|2.8|6.6|0.4|ración=200
+Coliflor|25|1.9|5|0.3|ración=200
+Pepino|15|0.7|3.6|0.1|unidad=200
+Champiñones|22|3.1|3.3|0.3|bandeja=250
+Judías verdes|31|1.8|7|0.2|ración=200
+Espárragos|20|2.2|3.9|0.1|unidad=20
+Calabaza|26|1|6.5|0.1|
+Puerro|61|1.5|14.2|0.3|unidad=150
+Apio|16|0.7|3|0.2|rama=40
+Remolacha cocida|44|1.7|10|0.2|unidad=80
+Repollo|25|1.3|5.8|0.1|
+Coles de Bruselas|43|3.4|9|0.3|ración=150
+Alcachofas|47|3.3|10.5|0.2|unidad=60
+Rúcula|25|2.6|3.7|0.7|puñado=20
+Canónigos|21|2|3.6|0.4|puñado=25
+Maíz dulce|86|3.3|19|1.4|lata=140
+Guisantes|81|5.4|14.5|0.4|ración=150
+Acelgas|19|1.8|3.7|0.2|ración=200
+Rábanos|16|0.7|3.4|0.1|unidad=10
+Setas|25|3|3.5|0.4|ración=150
+Boniato|86|1.6|20.1|0.1|unidad=200
+Patata|77|2|17|0.1|unidad=170
+Patata cocida|86|1.7|20|0.1|unidad=150
+Tomate frito|80|1.4|9|4|cucharada=20
+Tomate triturado|24|1.3|4|0.2|
+Gazpacho|45|0.8|4.5|2.8|vaso=250
+# CEREALES, PAN Y DERIVADOS
+Arroz blanco (crudo)|360|6.7|79|0.6|puñado=60
+Arroz blanco (cocido)|130|2.7|28|0.3|ración=180
+Arroz integral (crudo)|362|7.5|76|2.7|
+Arroz integral (cocido)|123|2.7|25.6|1|ración=180
+Pasta (cruda)|359|12.5|74|1.5|ración=80
+Pasta (cocida)|158|5.8|31|0.9|ración=200
+Pasta integral (cruda)|348|13|66|2.5|ración=80
+Pan blanco|265|9|49|3.2|rebanada=25;barra=250
+Pan integral|247|13|41|3.4|rebanada=30
+Pan de molde|266|8.5|49|3.5|rebanada=25
+Pan de centeno|259|8.5|48|3.3|rebanada=30
+Pan pita|275|9|55|1.2|unidad=60
+Tortilla de trigo (wrap)|310|8.5|52|7|unidad=60
+Copos de avena|379|13.2|67.7|6.5|cucharada=10;tazón=40
+Muesli|362|10|66|6|tazón=50
+Cereales de maíz (corn flakes)|357|7.5|84|0.4|tazón=30
+Cereales integrales de desayuno|370|10|68|4|tazón=40
+Harina de trigo|364|10|76|1|cucharada=10
+Harina integral|340|13|72|2.5|cucharada=10
+Harina de avena|389|13|66|7|cucharada=10
+Cuscús (crudo)|376|12.8|77|0.6|
+Cuscús (cocido)|112|3.8|23.2|0.2|ración=200
+Quinoa (cruda)|368|14.1|64.2|6.1|
+Quinoa (cocida)|120|4.4|21.3|1.9|ración=180
+Bulgur (cocido)|83|3|18.6|0.2|ración=180
+Tortitas de arroz|387|8|81|2.8|unidad=9
+Galletas María|440|7|75|12|unidad=6
+Biscotes|390|11|73|5|unidad=8
+Palomitas de maíz|387|13|78|4.5|bol=30
+# LEGUMBRES Y PROTEÍNA VEGETAL
+Lentejas (cocidas)|116|9|20|0.4|ración=200
+Lentejas (crudas)|353|25.8|60|1.1|
+Garbanzos (cocidos)|164|8.9|27.4|2.6|ración=200
+Garbanzos (crudos)|378|20.5|63|6|
+Alubias (cocidas)|127|8.7|22.8|0.5|ración=200
+Alubias (crudas)|333|23.4|60|0.8|
+Soja texturizada|330|52|30|1|
+Edamame|121|11.9|8.9|5.2|
+Hummus|166|7.9|14.3|9.6|cucharada=20
+Tofu|76|8|1.9|4.8|bloque=250
+Tempeh|192|20|7.6|10.8|
+Habas (cocidas)|110|7.6|19.7|0.4|ración=150
+# CARNES Y EMBUTIDOS
+Pechuga de pollo (cruda)|110|23|0|1.5|filete=150
+Pechuga de pollo (cocinada)|165|31|0|3.6|filete=120
+Muslo de pollo sin piel (crudo)|125|19|0|5|unidad=120
+Pollo asado con piel|215|24|0|13|
+Pechuga de pavo|105|24|0|1|filete=150
+Ternera magra (filete)|135|21|0|5.5|filete=150
+Ternera picada|215|18|0|16|
+Lomo de cerdo|143|21|0|6|filete=150
+Solomillo de cerdo|120|21|0|3.5|
+Cordero|230|17|0|18|
+Conejo|136|21|0|5.5|
+Hígado de ternera|135|20|4|3.6|
+Hamburguesa de vacuno|230|17|2|17|unidad=100
+Salchicha fresca|300|13|3|26|unidad=70
+Jamón serrano|241|30.5|0.1|13.5|loncha=15
+Jamón cocido|100|17|1.5|3|loncha=20
+Fiambre de pavo|95|18|1.5|1.5|loncha=15
+Chorizo|455|24|2|38|rodaja=8
+Salchichón|430|25|1|36|rodaja=8
+Fuet|450|25|2|38|unidad=150
+Lomo embuchado|250|48|1|6|loncha=10
+Bacon|417|13|1|40|loncha=10
+# PESCADO Y MARISCO
+Salmón|208|20|0|13|filete=150
+Salmón ahumado|172|21|0|9|loncha=20
+Atún fresco|144|23|0|4.9|filete=150
+Atún en lata al natural|116|26|0|1|lata=52
+Atún en lata en aceite (escurrido)|198|26|0|10|lata=52
+Merluza|82|17|0|1.5|filete=150
+Bacalao fresco|82|18|0|0.7|lomo=150
+Lubina|97|18|0|2.5|unidad=300
+Dorada|96|19|0|2|unidad=300
+Sardinas|208|24.6|0|11.5|unidad=40
+Caballa|205|19|0|14|filete=150
+Boquerones|131|20|0|5|ración=120
+Trucha|119|20|0|3.5|unidad=250
+Lenguado|83|17|0|1.5|unidad=200
+Pez espada|144|19.7|0|6.7|filete=150
+Rape|76|14.5|0|1.5|
+Gambas|85|18|0.2|1|ración=150
+Langostinos|90|19|0.5|1.2|ración=150
+Mejillones|86|12|3.7|2.2|ración=150
+Calamar|92|15.6|3.1|1.4|ración=150
+Pulpo|82|15|2.2|1|ración=150
+Sepia|79|16|0.8|0.7|
+Surimi|95|8|12|0.5|barrita=15
+# HUEVOS Y LÁCTEOS
+Huevo|143|12.6|0.7|9.5|unidad=60
+Clara de huevo|52|10.9|0.7|0.2|unidad=33
+Yema de huevo|322|15.9|3.6|26.5|unidad=18
+Leche entera|62|3.1|4.7|3.6|vaso=250
+Leche semidesnatada|46|3.2|4.7|1.6|vaso=250
+Leche desnatada|35|3.4|4.9|0.2|vaso=250
+Bebida de soja|40|3.3|2.5|1.8|vaso=250
+Bebida de avena|46|1|9|1|vaso=250
+Bebida de almendras|24|0.8|3|1.1|vaso=250
+Yogur natural|61|3.5|4.7|3.3|unidad=125
+Yogur desnatado|40|4|5.5|0.2|unidad=125
+Yogur griego|120|5|4|9|unidad=125
+Yogur griego 0%|57|10|3.5|0.2|unidad=125
+Skyr|63|11|4|0.2|unidad=150
+Queso fresco batido 0%|46|8|4|0.2|unidad=125
+Requesón|98|11|3.4|4.3|
+Queso fresco (Burgos)|174|12|3|13|
+Queso curado|400|26|0.5|33|loncha=20
+Queso semicurado|370|25|0.5|30|loncha=20
+Mozzarella|280|22|2.2|21|bola=125
+Queso de untar|250|6|5|23|cucharada=15
+Parmesano|431|38|4|29|cucharada=10
+Queso feta|264|14|4|21|
+Mantequilla|717|0.9|0.1|81|cucharadita=5
+Nata para cocinar|195|2.5|4|19|cucharada=15
+Kéfir|55|3.5|4.5|3|vaso=250
+Proteína en polvo (whey)|400|80|8|6|cacito=30
+# GRASAS Y FRUTOS SECOS
+Aceite de oliva|884|0|0|100|cucharada=10;cucharadita=5
+Aceite de girasol|884|0|0|100|cucharada=10
+Almendras|579|21.2|21.6|49.9|puñado=30
+Nueces|654|15.2|13.7|65.2|unidad=6
+Avellanas|628|15|16.7|60.8|puñado=30
+Cacahuetes|567|25.8|16.1|49.2|puñado=30
+Anacardos|553|18.2|30.2|43.8|puñado=30
+Pistachos|560|20.2|27.2|45.3|puñado=30
+Pipas de girasol|584|20.8|20|51.5|puñado=30
+Semillas de chía|486|16.5|42.1|30.7|cucharada=12
+Semillas de lino|534|18.3|28.9|42.2|cucharada=10
+Semillas de sésamo|573|17.7|23.5|49.7|cucharada=9
+Piñones|673|13.7|13.1|68.4|puñado=30
+Mantequilla de cacahuete|588|25|20|50|cucharada=16
+Crema de cacao y avellanas|539|6.3|57.5|30.9|cucharada=15
+Tahini|595|17|21|54|cucharada=15
+Mayonesa|680|1|1|75|cucharada=15
+Aceitunas|145|1|3.8|15.3|unidad=4
+Margarina|717|0.2|0.7|80|cucharadita=5
+# DULCES Y VARIOS
+Azúcar|400|0|100|0|cucharadita=5
+Miel|304|0.3|82.4|0|cucharada=20;cucharadita=7
+Mermelada|250|0.4|60|0.1|cucharada=20
+Chocolate negro 70%|598|7.8|45.9|42.6|onza=10
+Chocolate con leche|535|7.6|59.4|29.7|onza=10
+Cacao puro en polvo|228|19.6|57.9|13.7|cucharada=8
+Helado de vainilla|207|3.5|24|11|bola=60
+Galletas con chocolate|480|5.5|66|22|unidad=12
+Croissant|406|8.2|45.8|21|unidad=60
+Magdalena|420|6|52|21|unidad=40
+Donut|420|5|50|22|unidad=60
+Bizcocho|360|6|52|14|trozo=60
+Patatas fritas de bolsa|536|6.6|53|34|bolsa=40
+Nachos|500|7|60|25|
+Kétchup|100|1.2|25|0.1|cucharada=17
+Mostaza|66|4.4|5.8|4|cucharadita=5
+Salsa de soja|53|8|4.9|0.6|cucharada=15
+Barrita de proteínas|360|30|35|10|unidad=50
+Arroz con leche|130|3|22|3|unidad=125
+Flan|120|3.5|20|3|unidad=100
+# BEBIDAS
+Café solo|2|0.1|0|0|taza=50
+Café con leche|30|1.6|2.4|1.5|taza=200
+Té o infusión|1|0|0.2|0|taza=200
+Agua|0|0|0|0|vaso=250
+Cerveza|43|0.5|3.6|0|caña=200;botellín=330
+Cerveza sin alcohol|17|0.3|3.5|0|botellín=330
+Vino tinto|85|0.1|2.6|0|copa=150
+Refresco de cola|42|0|10.6|0|lata=330
+Refresco de cola zero|0.3|0|0|0|lata=330
+Zumo de naranja|45|0.7|10.4|0.2|vaso=200
+Bebida isotónica|26|0|6.2|0|botella=500
+Caldo de pollo|5|0.5|0.5|0.1|taza=250
+# PLATOS COMUNES
+Tortilla de patata|170|6.5|13|10|ración=150
+Tortilla francesa|190|13|1|15|unidad=100
+Paella|150|6|22|4|ración=300
+Lentejas estofadas|120|7|15|3|ración=300
+Croquetas|220|6|22|12|unidad=30
+Pizza margarita|250|11|32|9|porción=130
+Empanadilla|300|7|30|17|unidad=60
+Ensaladilla rusa|190|3|9|16|ración=150
+Macarrones con tomate|150|5|25|3.5|ración=300
+Espaguetis a la boloñesa|160|8|20|5|ración=300
+Sándwich mixto|270|13|25|13|unidad=130
+Patatas fritas|312|3.4|41|15|ración=150
+Pollo empanado|250|17|15|14|filete=120
+Salmorejo|90|1.5|7|6|bol=300
+Puré de verduras|45|1.3|6.5|1.5|plato=300
+Sushi (nigiri)|150|6|28|1|pieza=30
+Falafel|333|13|32|18|unidad=17`;
+        function installGenerics() {
+            if ((settings.genericsVer || 0) >= 1) return;
+            const have = new Set(foodsDB.map(f => norm(f.name)));
+            let id = 1001;
+            GENERIC_RAW.split('\n').forEach(line => {
+                if (!line || line[0] === '#') return;
+                const [name, kcal, pro, carb, fat, u] = line.split('|');
+                const fid = id++;
+                if (have.has(norm(name))) return;
+                const units = (u || '').split(';').filter(Boolean).map(x => { const [label, g] = x.split('='); return { label, grams: parseFloat(g) }; }).filter(x => x.label && x.grams > 0);
+                foodsDB.push({ id: fid, name, kcal: +kcal, pro: +pro, carb: +carb, fat: +fat, units, src: 'gen' });
+            });
+            settings.genericsVer = 1;
+        }
 
         /* =====================================================
            ALIMENTOS DEL DÍA: AÑADIR / EDITAR / ELIMINAR
         ===================================================== */
         let modalSelectedFoodId = null;
         let modalSections = [];
+        let modalTarget = 'diary', modalShownId = null;
+        let live = { q: '', status: 'idle', items: [], shown: [] }, liveCache = new Map(), liveCtl = null, liveTimer = null;
 
-        function openAddFoodModal(mealId) {
-            activeMealToAdd = mealId;
-            const mealObj = MEAL_TYPES.find(m => m.id === mealId);
+        function onModalSearchInput() {
+            filterModalFoods();
+            scheduleLiveSearch();
+        }
+        function liveEnabled() { return settings.liveOff !== false; }
+        function scheduleLiveSearch() {
+            clearTimeout(liveTimer);
+            if (liveCtl) { liveCtl.abort(); liveCtl = null; }
+            const q = $('modalFoodSearch').value.trim();
+            live.q = q;
+            if (!liveEnabled() || q.length < 3) { live.status = 'idle'; live.items = []; renderModalFoodList(); return; }
+            const key = norm(q);
+            if (liveCache.has(key)) { live.items = liveCache.get(key); live.status = 'ok'; renderModalFoodList(); return; }
+            if (!navigator.onLine) { live.status = 'offline'; renderModalFoodList(); return; }
+            live.status = 'loading'; renderModalFoodList();
+            liveTimer = setTimeout(() => runLiveSearch(q, key), 600);
+        }
+        async function runLiveSearch(q, key) {
+            const ctl = new AbortController(); liveCtl = ctl;
+            try {
+                let items = await offSearch(q, { signal: ctl.signal, size: 25 });
+                items.sort((a, b) => (b.spain ? 1 : 0) - (a.spain ? 1 : 0));
+                items = items.slice(0, 15);
+                liveCache.set(key, items);
+                if (live.q !== q) return;
+                live.items = items; live.status = 'ok';
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;
+                if (live.q !== q) return;
+                live.status = navigator.onLine ? 'error' : 'offline';
+            }
+            renderModalFoodList();
+        }
+        function selectLiveFood(i) {
+            const r = live.shown[i];
+            if (!r) return;
+            const { food, created } = foodFromOff(r);
+            food.lastUsed = Date.now();
+            saveData();
+            $('modalFoodSearch').value = '';
+            live = { q: '', status: 'idle', items: [], shown: [] };
+            modalSelectedFoodId = food.id;
+            filterModalFoods();
+            $('modalFoodList').scrollTop = 0;
+            if (created) toast('Guardado en tus alimentos');
+            if (currentTab === 'foods') renderFoodDatabase();
+        }
+        const findModalFood = id => (typeof id === 'string' && id.startsWith('r:')) ? (r => r ? recipeAsFood(r) : null)(recipes.find(x => 'r:' + x.id === id)) : foodsDB.find(x => x.id === id);
+
+        function openAddFoodModal(mealId, target) {
+            modalTarget = target || 'diary';
+            if (mealId) activeMealToAdd = mealId;
+            const rec = modalTarget === 'recipe';
             renderModalMealChips();
+            $('modalMealChips').classList.toggle('hidden', rec);
+            $('modalStatusWrap').classList.toggle('hidden', rec);
+            $('modalMealKicker').textContent = rec ? 'Receta' : 'Añadir a';
+            if (rec) $('modalMealTitle').textContent = 'Ingrediente';
+            $('modalConfirmBtn').textContent = rec ? 'Añadir a la receta' : 'Añadir alimento';
+            live = { q: '', status: 'idle', items: [], shown: [] };
 
             const tplArea = $('modalQuickTemplatesArea');
-            if (mealTemplates.length > 0) {
+            if (!rec && mealTemplates.length > 0) {
                 tplArea.classList.remove('hidden');
                 $('modalTemplatesChips').innerHTML = mealTemplates.map(t => `
-                    <button onclick="applyTemplateToMeal(${t.id}, '${mealId}')" class="shrink-0 px-3 py-2 bg-amber-500/15 border border-amber-500/40 text-amber-400 rounded-lg text-xs font-semibold">⚡ ${esc(t.name)}</button>
+                    <button onclick="applyTemplateToMeal(${t.id}, '${mealId}')" class="shrink-0 px-3 py-2 bg-amber-500/15 border border-amber-500/40 text-amber-400 rounded-lg text-xs font-semibold">${ic('bolt','w-3.5 h-3.5')} ${esc(t.name)}</button>
                 `).join('');
             } else tplArea.classList.add('hidden');
 
@@ -1317,7 +1976,7 @@
             openModal('addFoodModal');
             filterModalFoods();
         }
-        function closeAddFoodModal() { closeModal('addFoodModal'); }
+        function closeAddFoodModal() { clearTimeout(liveTimer); if (liveCtl) liveCtl.abort(); closeModal('addFoodModal'); }
 
         function buildModalSections() {
             const q = norm($('modalFoodSearch').value.trim());
@@ -1325,16 +1984,21 @@
             if (q) {
                 const list = foodsDB.filter(f => norm(f.name).includes(q))
                     .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || byName(a, b));
-                return list.length ? [{ title: '', foods: list }] : [];
+                const recs = modalTarget === 'diary' ? recipes.filter(r => norm(r.name).includes(q)).map(recipeAsFood) : [];
+                const out = [];
+                if (recs.length) out.push({ title: ic('pot', 'w-3 h-3') + ' Recetas', foods: recs });
+                if (list.length) out.push({ title: recs.length ? 'Alimentos' : '', foods: list });
+                return out;
             }
             const favs = foodsDB.filter(f => f.fav).sort(byName);
             const recents = foodsDB.filter(f => !f.fav && f.lastUsed).sort((a, b) => b.lastUsed - a.lastUsed).slice(0, 6);
             const used = new Set([...favs, ...recents].map(f => f.id));
             const rest = foodsDB.filter(f => !used.has(f.id)).sort(byName);
             const sections = [];
-            if (favs.length) sections.push({ title: '⭐ Favoritos', foods: favs });
-            if (recents.length) sections.push({ title: '🕘 Recientes', foods: recents });
-            if (rest.length) sections.push({ title: favs.length || recents.length ? 'Todos' : '', foods: rest });
+            if (favs.length) sections.push({ title: ic('star','w-3 h-3','f') + ' Favoritos', foods: favs });
+            if (recents.length) sections.push({ title: ic('clock','w-3 h-3') + ' Recientes', foods: recents });
+            if (modalTarget === 'diary' && recipes.length) sections.splice(0, 0, { title: ic('pot', 'w-3 h-3') + ' Recetas', foods: [...recipes].sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0)).map(recipeAsFood) });
+            if (rest.length) sections.push({ title: sections.length ? 'Todos' : '', foods: rest });
             return sections;
         }
 
@@ -1342,32 +2006,60 @@
             modalSections = buildModalSections();
             const flat = modalSections.flatMap(s => s.foods);
             if (!flat.some(f => f.id === modalSelectedFoodId)) setModalFood(flat.length ? flat[0].id : null);
+            else if (modalShownId !== modalSelectedFoodId) setModalFood(modalSelectedFoodId);
             renderModalFoodList();
         }
 
         function renderModalFoodList() {
             const list = $('modalFoodList');
-            if (!modalSections.length) {
-                const qv = $('modalFoodSearch').value.trim();
-                list.innerHTML = `<div class="px-3 py-4 text-center text-xs text-slate-500 space-y-2"><div>Sin resultados en tus alimentos.</div>${qv.length >= 2 ? `<button onclick="openOnlineSearch('fill', $('modalFoodSearch').value)" class="px-4 py-2 bg-brand-500/15 border border-brand-500/40 text-brand-400 rounded-xl text-xs font-bold">🌐 Buscar “${esc(qv)}” en internet</button>` : ''}</div>`;
-                return;
-            }
-            list.innerHTML = modalSections.map(s => {
-                const head = s.title ? `<div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400 bg-slate-800/50">${s.title}</div>` : '';
+            const qv = $('modalFoodSearch').value.trim();
+            const local = modalSections.map(s => {
+                const head = s.title ? `<div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400 bg-slate-800/50 flex items-center gap-1">${s.title}</div>` : '';
                 const rows = s.foods.map(f => {
                     const sel = f.id === modalSelectedFoodId;
+                    const idArg = JSON.stringify(f.id).replace(/"/g, '&quot;');
+                    const sub = f.recipe
+                        ? `${r0(f.perServing.kcal)} kcal · P ${r0(f.perServing.pro)} · C ${r0(f.perServing.carb)} · G ${r0(f.perServing.fat)} <span class="text-slate-500">/ración</span>`
+                        : `${f.kcal} kcal · P ${f.pro} · C ${f.carb} · G ${f.fat} <span class="text-slate-500">/100g</span>`;
                     return `
-                    <div onclick="selectModalFood(${f.id})" class="flex items-center gap-2.5 px-3 py-2 cursor-pointer ${sel ? 'bg-brand-500/15' : 'active:bg-slate-800'}">
+                    <div onclick="selectModalFood(${idArg})" class="flex items-center gap-2.5 px-3 py-2 cursor-pointer ${sel ? 'bg-brand-500/15' : 'active:bg-slate-800'}">
                         ${thumbHtml(f, f.name, 'w-10 h-10', 'text-lg')}
                         <div class="flex-1 min-w-0">
                             <div class="text-sm font-semibold truncate ${sel ? 'text-brand-400' : 'text-ink'}">${esc(f.name)}</div>
-                            <div class="text-[11px] text-slate-400">${f.kcal} kcal · P ${f.pro} · C ${f.carb} · G ${f.fat} <span class="text-slate-500">/100g</span></div>
+                            <div class="text-[11px] text-slate-400">${sub}</div>
                         </div>
-                        <button onclick="event.stopPropagation(); toggleFav(${f.id})" class="w-9 h-9 text-lg ${f.fav ? 'text-amber-400' : 'text-slate-500'}" aria-label="Favorito">${f.fav ? '★' : '☆'}</button>
+                        ${f.recipe ? '' : `<button onclick="event.stopPropagation(); toggleFav(${f.id})" class="w-9 h-9 ${f.fav ? 'text-amber-400' : 'text-slate-500'} flex items-center justify-center" aria-label="Favorito">${ic('star', 'w-5 h-5', f.fav)}</button>`}
                     </div>`;
                 }).join('');
                 return `<div>${head}<div class="divide-y divide-slate-800/70">${rows}</div></div>`;
             }).join('');
+
+            // Resultados en vivo de Open Food Facts
+            let liveHtml = '';
+            live.shown = [];
+            if (liveEnabled() && qv.length >= 3) {
+                const head = `<div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400 bg-slate-800/50 flex items-center gap-1">${ic('globe', 'w-3 h-3')} Open Food Facts ${live.status === 'loading' ? '<span class="spinner ml-1" style="width:12px;height:12px"></span>' : ''}</div>`;
+                if (live.status === 'ok') {
+                    const have = new Set(foodsDB.map(f => f.barcode).filter(Boolean));
+                    live.shown = live.items.filter(r => !r.code || !have.has(r.code));
+                    liveHtml = head + (live.shown.length ? `<div class="divide-y divide-slate-800/70">${live.shown.map((r, i) => `
+                        <div onclick="selectLiveFood(${i})" class="flex items-center gap-2.5 px-3 py-2 cursor-pointer active:bg-slate-800">
+                            ${thumbHtml(r.img ? { img: r.img } : null, r.name, 'w-10 h-10', 'text-lg')}
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-semibold truncate text-ink">${esc(r.name)}</div>
+                                <div class="text-[11px] text-slate-400 truncate">${r.spain ? '🇪🇸 ' : ''}${esc(r.brand || '')}${r.brand ? ' · ' : ''}${r0(r.kcal)} kcal · P ${r1(r.pro)} · C ${r1(r.carb)} · G ${r1(r.fat)}</div>
+                            </div>
+                            <span class="text-brand-400">${ic('plus', 'w-5 h-5')}</span>
+                        </div>`).join('')}</div>` : `<div class="px-3 py-3 text-center text-xs text-slate-500">Sin más resultados en internet.</div>`);
+                } else if (live.status === 'loading') liveHtml = head + `<div class="px-3 py-3 text-center text-xs text-slate-500">Buscando en internet…</div>`;
+                else if (live.status === 'offline') liveHtml = head + `<div class="px-3 py-3 text-center text-xs text-slate-500">Sin conexión: solo se muestran tus alimentos.</div>`;
+                else if (live.status === 'error') liveHtml = head + `<div class="px-3 py-3 text-center text-xs text-slate-500">No se pudo consultar Open Food Facts. <button onclick="scheduleLiveSearch()" class="text-brand-400 underline">Reintentar</button></div>`;
+            }
+            if (!local && !liveHtml) {
+                list.innerHTML = `<div class="px-3 py-4 text-center text-xs text-slate-500 space-y-2"><div>Sin resultados en tus alimentos.</div>${qv.length >= 2 ? `<button onclick="openOnlineSearch('fill', $('modalFoodSearch').value)" class="px-4 py-2 bg-brand-500/15 border border-brand-500/40 text-brand-400 rounded-xl text-xs font-bold">${ic('globe')} Buscar “${esc(qv)}” en internet</button>` : ''}</div>`;
+                return;
+            }
+            list.innerHTML = (local || (liveHtml ? `<div class="px-3 py-2 text-center text-[11px] text-slate-500">Sin resultados en tus alimentos.</div>` : '')) + liveHtml;
         }
 
         function selectModalFood(id) {
@@ -1376,8 +2068,8 @@
         }
 
         function setModalFood(id) {
-            modalSelectedFoodId = id;
-            const f = foodsDB.find(x => x.id === id);
+            modalSelectedFoodId = id; modalShownId = id;
+            const f = findModalFood(id);
             const unitSel = $('modalUnit'), qty = $('modalQty');
             if (!f) {
                 $('modalSelName').textContent = '—';
@@ -1391,6 +2083,9 @@
             if (last && (last.unit === '' || (f.units || [])[last.unit])) {
                 unitSel.value = String(last.unit);
                 qty.value = last.qty;
+            } else if (f.recipe) {
+                unitSel.value = '0';
+                qty.value = 1;
             } else {
                 unitSel.value = '';
                 qty.value = 100;
@@ -1399,14 +2094,14 @@
         }
 
         function onModalUnitChange() {
-            const f = foodsDB.find(x => x.id === modalSelectedFoodId);
+            const f = findModalFood(modalSelectedFoodId);
             if (!f) return;
             $('modalQty').value = $('modalUnit').value === '' ? 100 : 1;
             updateModalPreview();
         }
 
         function getModalPortion() {
-            const f = foodsDB.find(x => x.id === modalSelectedFoodId);
+            const f = findModalFood(modalSelectedFoodId);
             if (!f) return null;
             const q = num($('modalQty').value);
             const ui = $('modalUnit').value;
@@ -1439,9 +2134,19 @@
             if (!p) { toast('Elige un alimento'); return; }
             if (!(p.grams > 0)) { toast('Introduce una cantidad válida'); return; }
             const k = p.grams / 100;
+            if (modalTarget === 'recipe') {
+                if (p.food.recipe) { toast('Una receta no puede ser ingrediente'); return; }
+                recipeDraft.ingredients.push({ foodId: p.food.id, name: p.food.name, grams: p.grams, per: { kcal: p.food.kcal, pro: p.food.pro, carb: p.food.carb, fat: p.food.fat } });
+                p.food.lastUsed = Date.now();
+                saveData();
+                closeAddFoodModal();
+                renderRecipeEditor();
+                return;
+            }
             const item = {
                 uid: newUid(),
-                foodId: p.food.id,
+                foodId: p.food.recipe ? undefined : p.food.id,
+                recipeId: p.food.recipe ? p.food.rid : undefined,
                 meal: activeMealToAdd,
                 name: p.food.name,
                 grams: p.grams,
@@ -1450,8 +2155,9 @@
             };
             if (p.portion) item.portion = p.portion;
             appLogs[selectedDate].items.push(item);
-            p.food.lastUsed = Date.now();
-            p.food.last = { qty: p.qty, unit: p.unitIdx };
+            const tgt = p.food.rref || p.food;
+            tgt.lastUsed = Date.now();
+            tgt.last = { qty: p.qty, unit: p.unitIdx };
             saveData();
             triggerHaptic();
             closeAddFoodModal();
@@ -1493,6 +2199,77 @@
 
         // --- Edición de un alimento ya añadido ---
         let editingUid = null;
+        let swipeAt = 0;
+        function rowTap(e, uid) {
+            const row = e.currentTarget;
+            if (Date.now() - swipeAt < 350) return;
+            if (row.dataset.open) { row.style.transform = ''; delete row.dataset.open; return; }
+            openEditItem(uid);
+        }
+        function setupSwipe() {
+            const box = $('mealsContainer');
+            let st = null;
+            const closeOthers = keep => box.querySelectorAll('.swipe-row[data-open]').forEach(r => { if (r !== keep) { r.style.transform = ''; delete r.dataset.open; } });
+            box.addEventListener('touchstart', e => {
+                const row = e.target.closest('.swipe-row');
+                if (!row || e.touches.length !== 1) { st = null; return; }
+                closeOthers(row);
+                st = { row, x: e.touches[0].clientX, y: e.touches[0].clientY, base: row.dataset.open ? -80 : 0, h: false };
+            }, { passive: true });
+            box.addEventListener('touchmove', e => {
+                if (!st) return;
+                const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
+                if (!st.h) {
+                    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) { st.h = true; st.row.classList.add('dragging'); }
+                    else if (Math.abs(dy) > 12) { st = null; return; }
+                    else return;
+                }
+                st.row.style.transform = `translateX(${Math.max(-96, Math.min(0, st.base + dx))}px)`;
+            }, { passive: true });
+            box.addEventListener('touchend', e => {
+                if (!st) return;
+                const { row, h } = st; st = null;
+                if (!h) return;
+                swipeAt = Date.now();
+                row.classList.remove('dragging');
+                const m = new DOMMatrixReadOnly(getComputedStyle(row).transform).m41;
+                if (m < -44) { row.style.transform = 'translateX(-80px)'; row.dataset.open = '1'; triggerHaptic(); }
+                else { row.style.transform = ''; delete row.dataset.open; }
+            }, { passive: true });
+        }
+
+        function setupSheetDrag() {
+            const closers = { editItemModal: () => closeEditItem(), foodEditModal: () => closeFoodEdit(), settingsModal: () => closeSettingsModal(), scanModal: () => closeScanModal(), recipeModal: () => closeRecipeEditor(), addFoodModal: () => closeAddFoodModal() };
+            let d = null;
+            document.addEventListener('touchstart', e => {
+                const h = e.target.closest('.sheet-handle');
+                if (!h || e.touches.length !== 1) return;
+                const sheet = h.closest('.sheet');
+                d = { sheet, modal: sheet.closest('.modal'), y: e.touches[0].clientY, dy: 0 };
+                sheet.classList.add('sheet-drag');
+            }, { passive: true });
+            document.addEventListener('touchmove', e => {
+                if (!d) return;
+                d.dy = Math.max(0, e.touches[0].clientY - d.y);
+                d.sheet.style.transform = `translateY(${d.dy}px)`;
+            }, { passive: true });
+            const end = () => {
+                if (!d) return;
+                const { sheet, modal, dy } = d; d = null;
+                sheet.classList.remove('sheet-drag');
+                if (dy > 110) {
+                    const f = closers[modal.id] || (() => closeModal(modal.id));
+                    f();
+                    setTimeout(() => { sheet.style.transform = ''; }, 50);
+                } else {
+                    sheet.classList.add('sheet-snap'); sheet.style.transform = '';
+                    setTimeout(() => sheet.classList.remove('sheet-snap'), 220);
+                }
+            };
+            document.addEventListener('touchend', end, { passive: true });
+            document.addEventListener('touchcancel', end, { passive: true });
+        }
+
         function openEditItem(uid) {
             const it = findItem(uid);
             if (!it) return;
@@ -1627,7 +2404,7 @@
         function renderTemplatesList() {
             const container = $('templatesListContainer');
             if (!mealTemplates.length) {
-                container.innerHTML = `<div class="text-center py-6 text-xs text-slate-500">Aún no tienes plantillas. Añade alimentos a una comida y pulsa 💾 en su cabecera.</div>`;
+                container.innerHTML = `<div class="text-center py-6 text-xs text-slate-500">Aún no tienes plantillas. Añade alimentos a una comida y pulsa el icono de guardar en su cabecera.</div>`;
                 return;
             }
             container.innerHTML = mealTemplates.map(tpl => {
@@ -1666,7 +2443,8 @@
             renderFoodDatabase();
         }
 
-        function renderFoodDatabase() {
+        function renderFoodDatabase() { renderFoodsList(); renderRecipes(); }
+        function renderFoodsList() {
             const q = norm($('searchDbInput').value.trim());
             const list = foodsDB
                 .filter(f => norm(f.name).includes(q) && (!foodsOnlyFav || f.fav))
@@ -1681,12 +2459,12 @@
                         ${food.units && food.units.length ? `<div class="text-[11px] text-slate-500 mt-0.5">${food.units.map(u => esc(u.label) + ' = ' + u.grams + ' g').join(' · ')}</div>` : ''}
                     </div>
                     <div class="flex flex-col items-center gap-0.5 shrink-0">
-                        <button onclick="toggleFav(${food.id})" class="w-8 h-8 text-lg ${food.fav ? 'text-amber-400' : 'text-slate-500'}" aria-label="Favorito">${food.fav ? '★' : '☆'}</button>
+                        <button onclick="toggleFav(${food.id})" class="w-8 h-8 text-lg ${food.fav ? 'text-amber-400' : 'text-slate-500'}" aria-label="Favorito">${ic('star','w-5 h-5', food.fav)}</button>
                         <button onclick="openFoodEdit(${food.id})" class="text-[11px] text-brand-400 bg-brand-500/10 px-2.5 py-1 rounded-lg">Editar</button>
                         <button onclick="deleteFoodFromDb(${food.id})" class="text-[11px] text-rose-400 bg-rose-500/10 px-2.5 py-1 rounded-lg">Borrar</button>
                     </div>
                 </div>`).join('')
-                : `<div class="text-center text-xs text-slate-500 py-8 space-y-2"><div>Sin resultados.</div><button onclick="openOnlineSearch('fill', $('searchDbInput').value)" class="px-4 py-2 bg-brand-500/15 border border-brand-500/40 text-brand-400 rounded-xl text-xs font-bold">🌐 Buscar en internet</button></div>`;
+                : `<div class="text-center text-xs text-slate-500 py-8 space-y-2"><div>Sin resultados.</div><button onclick="openOnlineSearch('fill', $('searchDbInput').value)" class="px-4 py-2 bg-brand-500/15 border border-brand-500/40 text-brand-400 rounded-xl text-xs font-bold">${ic('globe')} Buscar en internet</button></div>`;
         }
 
         async function deleteFoodFromDb(id) {
@@ -1806,7 +2584,7 @@
             if (scanning) return;
             scanning = true;
             $('scanRegion').classList.remove('hidden');
-            $('scanBtn').textContent = '✕';
+            $('scanBtn').innerHTML = ic('x','w-5 h-5');
             setBarcodeStatus('Apunta la cámara al código de barras…');
             try {
                 if ('BarcodeDetector' in window) {
@@ -1843,7 +2621,147 @@
             const sc = html5Scanner; html5Scanner = null;
             if (sc) { try { await sc.stop(); sc.clear(); } catch (e) {} }
             $('scanRegion').classList.add('hidden');
-            $('scanBtn').textContent = '📷';
+            $('scanBtn').innerHTML = ic('camera','w-5 h-5');
+        }
+
+        /* =====================================================
+           ESCÁNER CONTINUO + HISTORIAL
+        ===================================================== */
+        let scanHistory = lsGet('mt_scans', []);
+        let scanMode = 'add', sc2 = { on: false, stream: null, timer: null, h5: null, last: '', lastAt: 0, busy: false };
+        const newFoodId = () => { let id = Date.now(); while (foodsDB.some(f => f.id === id)) id++; return id; };
+
+        function foodFromOff(r) {
+            let food = r.code ? foodsDB.find(f => f.barcode === r.code) : null;
+            if (food) return { food, created: false };
+            food = {
+                id: newFoodId(), name: [r.name, r.brand].filter(Boolean).join(' – '),
+                kcal: r1(r.kcal), pro: r1(r.pro), carb: r1(r.carb), fat: r1(r.fat),
+                units: [], barcode: r.code || undefined, img: r.img || undefined, src: 'off', lastUsed: Date.now()
+            };
+            foodsDB.unshift(food);
+            saveData();
+            if (r.img) urlToThumb(r.img).then(t => { food.img = t; saveData(); if (currentTab === 'foods') renderFoodDatabase(); }).catch(() => {});
+            return { food, created: true };
+        }
+
+        async function offProductByCode(code) {
+            const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${OFF_FIELDS}`);
+            const data = await res.json();
+            if (data.status !== 1 || !data.product) return null;
+            const r = normalizeOff({ ...data.product, code });
+            return r;
+        }
+
+        function openScanModal(mode) {
+            scanMode = mode || 'add';
+            $('scan2Hint').textContent = scanMode === 'add' ? 'Al encontrar un producto se selecciona para que elijas la cantidad.' : 'Escanea varios seguidos: cada producto se guarda en tu base de datos.';
+            $('scan2Status').textContent = '';
+            $('scan2Manual').value = '';
+            renderScanHistory();
+            openModal('scanModal');
+            toggleScan2(true);
+        }
+        function closeScanModal() { scanStop2(); closeModal('scanModal'); }
+        function renderScanHistory() {
+            const box = $('scan2List');
+            if (!scanHistory.length) { box.innerHTML = '<div class="p-4 text-center text-xs text-slate-500">Aún no has escaneado nada.</div>'; return; }
+            box.innerHTML = scanHistory.map((s, i) => {
+                const saved = foodsDB.some(f => f.barcode === s.code);
+                return `<div onclick="useScanned(${i})" class="flex items-center gap-2.5 px-3 py-2 cursor-pointer active:bg-slate-800">
+                    ${thumbHtml(s.img ? { img: s.img } : null, s.name || '?', 'w-10 h-10', 'text-lg')}
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-semibold truncate ${s.found ? 'text-ink' : 'text-slate-500'}">${esc(s.found ? s.name : 'No encontrado')}</div>
+                        <div class="text-[11px] text-slate-400 truncate">${esc(s.code)}${s.found ? ` · ${r0(s.kcal)} kcal` : ''}</div>
+                    </div>
+                    ${saved ? `<span class="text-[10px] font-bold text-emerald-400 flex items-center gap-0.5">${ic('check', 'w-3 h-3')} Guardado</span>` : ''}
+                </div>`;
+            }).join('');
+        }
+        function clearScans() { scanHistory = []; lsSet('mt_scans', scanHistory); renderScanHistory(); }
+        function pushScan(entry) {
+            scanHistory = [entry, ...scanHistory.filter(s => s.code !== entry.code)].slice(0, 30);
+            lsSet('mt_scans', scanHistory);
+            renderScanHistory();
+        }
+        function scanManual() {
+            const code = $('scan2Manual').value.replace(/\D/g, '');
+            if (code.length < 8) { $('scan2Status').textContent = 'Introduce un código de 8 a 14 dígitos.'; return; }
+            handleScannedCode(code, true);
+        }
+        async function handleScannedCode(code, force) {
+            code = String(code).replace(/\D/g, '');
+            if (code.length < 8 || sc2.busy) return;
+            if (!force && code === sc2.last && Date.now() - sc2.lastAt < 4000) return;
+            sc2.last = code; sc2.lastAt = Date.now(); sc2.busy = true;
+            triggerHaptic('success');
+            $('scan2Status').innerHTML = `<span class="spinner"></span> Buscando ${esc(code)}…`;
+            try {
+                const r = await offProductByCode(code);
+                if (!r) {
+                    pushScan({ code, found: false, ts: Date.now() });
+                    $('scan2Status').textContent = `${code}: no encontrado en Open Food Facts.`;
+                } else {
+                    const { food, created } = foodFromOff(r);
+                    pushScan({ code, found: true, name: food.name, kcal: food.kcal, pro: food.pro, carb: food.carb, fat: food.fat, img: r.img, ts: Date.now() });
+                    $('scan2Status').textContent = `${created ? 'Guardado' : 'Ya lo tenías'}: ${food.name}`;
+                    renderFoodDatabase();
+                    if (scanMode === 'add') { closeScanModal(); chooseFoodInAddModal(food.id); }
+                }
+            } catch (e) {
+                $('scan2Status').textContent = 'Sin conexión con Open Food Facts. Reinténtalo.';
+                sc2.last = '';
+            }
+            sc2.busy = false;
+        }
+        function chooseFoodInAddModal(id) {
+            if ($('addFoodModal').classList.contains('hidden')) return;
+            $('modalFoodSearch').value = '';
+            modalSelectedFoodId = id;
+            filterModalFoods();
+        }
+        function useScanned(i) {
+            const s = scanHistory[i]; if (!s) return;
+            if (!s.found) { $('scan2Manual').value = s.code; return; }
+            const r = { code: s.code, name: s.name, brand: '', kcal: s.kcal, pro: s.pro, carb: s.carb, fat: s.fat, img: s.img };
+            const { food } = foodFromOff(r);
+            if (scanMode === 'add') { closeScanModal(); chooseFoodInAddModal(food.id); }
+            else { closeScanModal(); openFoodEdit(food.id); }
+        }
+        async function toggleScan2(forceOn) {
+            if (sc2.on && !forceOn) { scanStop2(); return; }
+            if (sc2.on) return;
+            sc2.on = true;
+            $('scan2Box').classList.remove('hidden');
+            $('scan2Toggle').innerHTML = ic('x') + ' Parar cámara';
+            $('scan2Status').textContent = 'Apunta al código de barras…';
+            try {
+                if ('BarcodeDetector' in window) {
+                    const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+                    sc2.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+                    const v = $('scan2Video'); v.srcObject = sc2.stream; await v.play();
+                    sc2.timer = setInterval(async () => {
+                        try { const c = await det.detect(v); if (c.length) handleScannedCode(c[0].rawValue); } catch (e) {}
+                    }, 350);
+                } else {
+                    if (!window.Html5Qrcode) await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');
+                    sc2.h5 = new Html5Qrcode('scan2Fallback');
+                    await sc2.h5.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 140 } }, t => handleScannedCode(t), () => {});
+                }
+            } catch (e) {
+                scanStop2();
+                $('scan2Status').textContent = 'No se pudo abrir la cámara. Escribe el código a mano.';
+            }
+        }
+        async function scanStop2() {
+            sc2.on = false;
+            clearInterval(sc2.timer); sc2.timer = null;
+            if (sc2.stream) { sc2.stream.getTracks().forEach(t => t.stop()); sc2.stream = null; }
+            const v = $('scan2Video'); if (v) v.srcObject = null;
+            const h = sc2.h5; sc2.h5 = null;
+            if (h) { try { await h.stop(); h.clear(); } catch (e) {} }
+            $('scan2Box').classList.add('hidden');
+            $('scan2Toggle').innerHTML = ic('camera') + ' Iniciar cámara';
         }
 
         /* =====================================================
@@ -1896,18 +2814,17 @@
                 const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
                 const log = appLogs[dateStr];
                 const st = dayStatus(dateStr);
-                let bgClass = 'bg-slate-800/50 text-slate-400 border-slate-800';
-                if (st) bgClass = st.met
-                    ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50 font-bold'
-                    : 'bg-amber-500/20 text-amber-400 border-amber-500/50 font-bold';
+                let bgClass = 'bg-slate-800/50 text-slate-400 border-slate-800', cellStyle = '';
+                if (st) { bgClass = 'text-ink border-transparent font-bold'; cellStyle = `background:${ratioColor(st.ratio)}`; }
                 const ring = dateStr === previewSelectedDate ? 'ring-2 ring-brand-400' : (dateStr === today ? 'ring-1 ring-brand-400/80' : '');
                 cells.push(`
-                <button onclick="previewDateFromCalendar('${dateStr}')" class="aspect-square rounded-xl border ${bgClass} ${ring} flex flex-col items-center justify-center text-xs">
+                <button onclick="previewDateFromCalendar('${dateStr}')" style="${cellStyle}" class="aspect-square rounded-xl border ${bgClass} ${ring} flex flex-col items-center justify-center text-xs">
                     <span>${d}</span>
                     ${st && log.isTrainingDay ? '<span class="w-1.5 h-1.5 rounded-full bg-brand-400 mt-0.5"></span>' : ''}
                 </button>`);
             }
             $('calendarGrid').innerHTML = cells.join('');
+            renderHeatmap();
         }
 
         function previewDateFromCalendar(dateStr) {
@@ -1942,6 +2859,7 @@
            PROGRESO: RESUMEN SEMANAL Y PESO
         ===================================================== */
         function renderProgress() {
+            renderStreaks(); renderAdaptive(); renderMacroDonut(); renderKcalChart();
             renderWeeklySummary();
             $('weightDate').value = todayStr();
             renderWeight();
@@ -2098,7 +3016,15 @@
             const light = t === 'light' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: light)').matches);
             document.documentElement.classList.toggle('light', light);
             $('metaTheme').setAttribute('content', light ? '#f3f5f7' : '#090d16');
+            const ac = settings.accent || 'green';
+            if (ac === 'green') document.documentElement.removeAttribute('data-accent'); else document.documentElement.setAttribute('data-accent', ac);
         }
+        const ACCENTS = { green: '#22c55e', teal: '#14b8a6', blue: '#3b82f6', violet: '#8b5cf6', orange: '#f97316', pink: '#ec4899' };
+        function renderAccentSwatches() {
+            const box = $('accentSwatches'); if (!box) return;
+            box.innerHTML = Object.keys(ACCENTS).map(k => `<button onclick="setAccent('${k}')" aria-label="Color ${k}" class="w-9 h-9 rounded-full flex items-center justify-center text-white ${(settings.accent || 'green') === k ? 'ring-2 ring-offset-2 ring-slate-400' : ''}" style="background:${ACCENTS[k]}">${(settings.accent || 'green') === k ? ic('check', 'w-4 h-4') : ''}</button>`).join('');
+        }
+        function setAccent(k) { settings.accent = k; applyTheme(); renderAccentSwatches(); saveData(); renderAll(); }
 
         function toggleWatchRefBox() {
             $('watchRefBox').classList.toggle('hidden', $('setWatchMode').value !== 'adjust');
@@ -2120,6 +3046,9 @@
             $('setWatchRefRest').value = settings.watchRefRest || '';
             $('setTheme').value = settings.theme || 'light';
             $('setWaterGoal').value = settings.waterGoal || 2000;
+            $('setLiveOff').checked = settings.liveOff !== false;
+            $('setAdaptive').checked = !!settings.adaptive;
+            renderAccentSwatches();
             toggleWatchRefBox();
             renderSettingsForm();
             openModal('settingsModal');
@@ -2208,6 +3137,8 @@
             settings.watchRefRest = $('setWatchRefRest').value;
             settings.theme = $('setTheme').value;
             settings.waterGoal = num($('setWaterGoal').value) || 2000;
+            settings.liveOff = $('setLiveOff').checked;
+            settings.adaptive = $('setAdaptive').checked;
             const prof = settings.profile || {};
             settings.profile = {
                 weight: num($('calcWeight').value) || prof.weight || '',
@@ -2228,7 +3159,7 @@
             const backup = {
                 version: '4.0',
                 exportedAt: new Date().toISOString(),
-                foodsDB, targetsConfig, appLogs, mealTemplates, weights, settings, currentPhase
+                foodsDB, targetsConfig, appLogs, mealTemplates, weights, settings, currentPhase, recipes
             };
             const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -2255,6 +3186,7 @@
                     if (data.targetsConfig && data.targetsConfig.deficit) targetsConfig = data.targetsConfig;
                     if (data.appLogs && typeof data.appLogs === 'object') appLogs = data.appLogs;
                     if (Array.isArray(data.mealTemplates)) mealTemplates = data.mealTemplates;
+                    if (Array.isArray(data.recipes)) recipes = data.recipes;
                     if (data.weights && typeof data.weights === 'object') weights = data.weights;
                     if (data.settings && typeof data.settings === 'object') settings = Object.assign(clone(defaultSettings), data.settings);
                     if (data.currentPhase) currentPhase = data.currentPhase;
@@ -2278,6 +3210,230 @@
         /* =====================================================
            INICIO
         ===================================================== */
+
+        /* =====================================================
+           ESTADÍSTICAS: RACHAS, GRÁFICAS, MAPAS DE CALOR, ADAPTATIVO, ASISTENTE
+        ===================================================== */
+        function ratioColor(ratio) {
+            if (ratio == null) return 'rgb(var(--s800) / .6)';
+            if (ratio >= 0.9 && ratio <= 1.1) return 'rgb(var(--emerald5) / .6)';
+            if (ratio < 0.9) return `rgb(var(--amber5) / ${(0.16 + 0.4 * Math.max(0, ratio) / 0.9).toFixed(2)})`;
+            return 'rgb(var(--rose5) / .55)';
+        }
+        function dayMetrics(d) {
+            const log = appLogs[d];
+            if (!log) return null;
+            const { eaten } = dayTotals(log);
+            if (eaten.kcal <= 0) return null;
+            const tk = effectiveKcal(d).kcal, tp = getDayTarget(d).pro;
+            return { kcal: eaten.kcal, pro: eaten.pro, tk, tp, ratio: tk > 0 ? eaten.kcal / tk : null, kcalOk: tk > 0 && eaten.kcal / tk >= 0.9 && eaten.kcal / tk <= 1.1, proOk: tp > 0 && eaten.pro / tp >= 0.95 };
+        }
+        function computeStreaks() {
+            const keys = { log: () => true, kcal: m => m.kcalOk, pro: m => m.proOk };
+            const out = {};
+            Object.keys(keys).forEach(k => {
+                let cur = 0, best = 0, run = 0, counting = true;
+                const today = todayStr();
+                for (let i = 0; i < 400; i++) {
+                    const d = shiftDate(today, -i), m = dayMetrics(d);
+                    const ok = !!m && keys[k](m);
+                    if (ok) run++; else { if (!(i === 0 && !m)) { best = Math.max(best, run); if (counting) { cur = run; counting = false; } run = 0; } }
+                }
+                best = Math.max(best, run); if (counting) cur = run;
+                out[k] = { cur, best: Math.max(best, cur) };
+            });
+            return out;
+        }
+        function renderStreaks() {
+            const s = computeStreaks();
+            const tile = (icn, label, v, color) => `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 text-center">
+                <div class="${color} flex justify-center">${ic(icn, 'w-5 h-5')}</div>
+                <div class="text-xl font-extrabold text-ink mt-1">${v.cur}<span class="text-xs font-semibold text-slate-400"> d</span></div>
+                <div class="text-[10px] uppercase font-bold text-slate-400">${label}</div>
+                <div class="text-[10px] text-slate-500">récord ${v.best}</div></div>`;
+            $('streakTiles').innerHTML = tile('flame', 'Registro', s.log, 'text-amber-400') + tile('target', 'Kcal ±10%', s.kcal, 'text-emerald-400') + tile('bolt', 'Proteína', s.pro, 'text-rose-400');
+        }
+        function renderInsight(dayData) {
+            const box = $('insightCard'); if (!box) return;
+            let msg = null, icn = 'sparkles', cls = 'text-brand-400';
+            if (selectedDate === todayStr()) {
+                const m = dayMetrics(selectedDate), s = computeStreaks(), h = new Date().getHours();
+                if (m && m.kcalOk) { msg = '¡Objetivo de calorías cumplido hoy! Buen trabajo.'; }
+                else if (s.log.cur >= 3) { msg = `Llevas ${s.log.cur} días seguidos registrando. ¡No cortes la racha!`; icn = 'flame'; cls = 'text-amber-400'; }
+                else if (m && h >= 16 && m.tp - m.pro > 20) { msg = `Te faltan ${r0(m.tp - m.pro)} g de proteína para tu objetivo.`; icn = 'bolt'; cls = 'text-rose-400'; }
+                else if (h >= 18 && (dayData.water || 0) < (settings.waterGoal || 2000) * 0.5) { msg = `Aún te faltan ${r0((settings.waterGoal || 2000) - (dayData.water || 0))} ml de agua hoy.`; icn = 'droplet'; cls = 'text-water'; }
+            }
+            if (!msg) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            box.classList.remove('hidden');
+            box.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-xs text-ink"><span class="${cls}">${ic(icn, 'w-5 h-5')}</span><span class="font-semibold">${msg}</span></div>`;
+        }
+        function renderHeatmap() {
+            const box = $('heatmap'); if (!box) return;
+            const today = todayStr();
+            const dow = (new Date(today + 'T12:00:00').getDay() + 6) % 7;
+            const start = shiftDate(today, -(dow + 15 * 7));
+            let h = '';
+            for (let i = 0; i < 16 * 7; i++) {
+                const d = shiftDate(start, i);
+                if (d > today) { h += '<div class="heat-cell"></div>'; continue; }
+                const st = dayStatus(d);
+                h += `<button onclick="previewDateFromCalendar('${d}')" aria-label="${d}" class="heat-cell ${d === today ? 'ring-1 ring-brand-400' : ''}" style="background:${ratioColor(st ? st.ratio : null)}"></button>`;
+            }
+            box.innerHTML = h;
+        }
+        function renderMacroDonut() {
+            const box = $('macroDonut'); if (!box) return;
+            let P = 0, C = 0, G = 0, K = 0, n = 0;
+            for (let i = 0; i < 7; i++) {
+                const log = appLogs[shiftDate(todayStr(), -i)]; if (!log) continue;
+                const { eaten } = dayTotals(log); if (eaten.kcal <= 0) continue;
+                P += eaten.pro; C += eaten.carb; G += eaten.fat; K += eaten.kcal; n++;
+            }
+            if (!n) { box.innerHTML = '<div class="text-xs text-slate-500 w-full text-center py-4">Registra comidas para ver tu reparto de macros.</div>'; return; }
+            const kp = P * 4, kc = C * 4, kg = G * 9, tot = kp + kc + kg || 1;
+            const parts = [[kp, 'rose', 'Proteína', P], [kc, 'amber', 'Carbohidratos', C], [kg, 'violet', 'Grasas', G]];
+            const R_ = 42, CIRC = 2 * Math.PI * R_;
+            let off = 0, arcs = '';
+            parts.forEach(([v, col]) => { const len = v / tot * CIRC; arcs += `<circle cx="60" cy="60" r="${R_}" fill="none" stroke-width="14" stroke-dasharray="${len} ${CIRC - len}" stroke-dashoffset="${-off}" style="stroke: rgb(var(--${col}4));" transform="rotate(-90 60 60)"/>`; off += len; });
+            box.innerHTML = `<svg viewBox="0 0 120 120" class="w-32 h-32 shrink-0"><circle cx="60" cy="60" r="${R_}" fill="none" stroke-width="14" style="stroke: rgb(var(--s800));"/>${arcs}
+                <text x="60" y="58" text-anchor="middle" class="font-extrabold" style="font-size:18px; fill: rgb(var(--ink));">${r0(K / n)}</text><text x="60" y="73" text-anchor="middle" style="font-size:9px; fill: rgb(var(--s400));">kcal/día</text></svg>
+                <div class="flex-1 space-y-2">${parts.map(([v, col, label, g]) => `<div class="flex items-center gap-2 text-xs"><span class="w-2.5 h-2.5 rounded-full" style="background: rgb(var(--${col}4));"></span><span class="text-slate-300 flex-1">${label}</span><b class="text-ink">${r0(v / tot * 100)}%</b><span class="text-slate-500 w-12 text-right">${r0(g / n)} g</span></div>`).join('')}</div>`;
+        }
+        let chartRange = 14, chartMetric = 'kcal';
+        function setChart(range, metric) { if (range) chartRange = range; if (metric) chartMetric = metric; renderKcalChart(); }
+        function renderKcalChart() {
+            const box = $('kcalChart'); if (!box) return;
+            const chip = (on, label, fn) => `<button onclick="${fn}" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${on ? 'bg-brand-600 border-brand-600 text-white' : 'bg-slate-800 border-slate-700 text-slate-400'}">${label}</button>`;
+            $('chartChips').innerHTML = chip(chartMetric === 'kcal', 'Kcal', "setChart(null,'kcal')") + chip(chartMetric === 'pro', 'Prot', "setChart(null,'pro')") + [7, 14, 30].map(n => chip(chartRange === n, n + 'd', `setChart(${n})`)).join('');
+            const days = []; for (let i = chartRange - 1; i >= 0; i--) days.push(shiftDate(todayStr(), -i));
+            const data = days.map(d => { const m = dayMetrics(d); return { d, v: m ? (chartMetric === 'kcal' ? m.kcal : m.pro) : 0, t: m ? (chartMetric === 'kcal' ? m.tk : m.tp) : (chartMetric === 'kcal' ? effectiveKcal(d).kcal : getDayTarget(d).pro), m }; });
+            if (!data.some(x => x.v > 0)) { box.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">Aún no hay datos en este periodo.</div>'; return; }
+            const W = 320, H = 130, top = 8, bot = 18, max = Math.max(...data.map(x => Math.max(x.v, x.t))) * 1.08 || 1;
+            const bw = W / data.length, ph = H - top - bot;
+            let s = '';
+            data.forEach((x, i) => {
+                const bh = x.v / max * ph, bx = i * bw + bw * 0.15, w = bw * 0.7;
+                const ok = x.m && (chartMetric === 'kcal' ? x.m.kcalOk : x.m.proOk), colr = !x.m ? '--s800' : ok ? '--emerald5' : (chartMetric === 'kcal' && x.m.ratio > 1.1) ? '--rose5' : '--amber5';
+                if (x.v > 0) s += `<rect x="${bx.toFixed(1)}" y="${(top + ph - bh).toFixed(1)}" width="${w.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" style="fill: rgb(var(${colr}));"/>`;
+                if (x.t > 0) { const ty = top + ph - x.t / max * ph; s += `<line x1="${bx.toFixed(1)}" x2="${(bx + w).toFixed(1)}" y1="${ty.toFixed(1)}" y2="${ty.toFixed(1)}" stroke-width="1.5" style="stroke: rgb(var(--s400));"/>`; }
+            });
+            const lbl = (i, a) => `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${H - 4}" text-anchor="${a}" style="font-size:9px; fill: rgb(var(--s400));">${fmtDateShort(data[i].d)}</text>`;
+            s += lbl(0, 'start') + lbl(data.length - 1, 'end');
+            box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full">${s}</svg><div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-400 mt-1"><span><span class="inline-block w-2 h-2 rounded-sm" style="background: rgb(var(--emerald5));"></span> Cumplido</span><span><span class="inline-block w-2 h-2 rounded-sm" style="background: rgb(var(--amber5));"></span> Por debajo</span><span><span class="inline-block w-2 h-2 rounded-sm" style="background: rgb(var(--rose5));"></span> Por encima</span><span><span class="inline-block w-3 h-0.5 align-middle" style="background: rgb(var(--s400));"></span> Objetivo</span></div>`;
+        }
+
+        // --- Objetivos a partir del gasto estimado ---
+        function buildTargetsFromTdee(tdee, weight) {
+            const off = { deficit: [-300, -500], maintenance: [100, -100], surplus: [400, 200] };
+            const out = {};
+            Object.keys(off).forEach(ph => {
+                out[ph] = {};
+                ['train', 'rest'].forEach((ty, i) => {
+                    const kcal = Math.max(1200, Math.round((tdee + off[ph][i]) / 10) * 10);
+                    const pro = Math.round(2.1 * weight), fat = Math.round(0.85 * weight);
+                    const carb = Math.max(0, Math.round((kcal - pro * 4 - fat * 9) / 4));
+                    out[ph][ty] = { kcal, pro, carb, fat };
+                });
+            });
+            return out;
+        }
+        function estimateTdee() {
+            const today = todayStr(), from = shiftDate(today, -27);
+            let sum = 0, n = 0;
+            for (let i = 0; i < 28; i++) { const m = dayMetrics(shiftDate(today, -i)); if (m) { sum += m.kcal; n++; } }
+            const ws = Object.keys(weights).filter(d => d >= from && d <= today).sort().map(d => ({ x: daysBetween(from, d), y: num(weights[d]) })).filter(w => w.y > 0);
+            if (n < 10) return { ok: false, why: `Necesito al menos 10 días registrados en las últimas 4 semanas (llevas ${n}).` };
+            if (ws.length < 4 || ws[ws.length - 1].x - ws[0].x < 14) return { ok: false, why: 'Necesito al menos 4 pesajes repartidos en 2 semanas o más.' };
+            const mx = ws.reduce((a, w) => a + w.x, 0) / ws.length, my = ws.reduce((a, w) => a + w.y, 0) / ws.length;
+            const slope = ws.reduce((a, w) => a + (w.x - mx) * (w.y - my), 0) / (ws.reduce((a, w) => a + (w.x - mx) ** 2, 0) || 1);
+            const avg = sum / n, tdee = avg - slope * 7700;
+            if (!(tdee >= 1200 && tdee <= 5000)) return { ok: false, why: 'Los datos no son coherentes todavía (peso o comidas muy irregulares).' };
+            return { ok: true, tdee, avg, slope, weight: ws[ws.length - 1].y, n };
+        }
+        function renderAdaptive() {
+            const box = $('adaptiveCard'); if (!box) return;
+            if (!settings.adaptive) { box.classList.add('hidden'); return; }
+            box.classList.remove('hidden');
+            const e = estimateTdee();
+            const head = `<h3 class="text-xs font-bold uppercase tracking-wider text-brand-400 flex items-center gap-1.5">${ic('sparkles')} Objetivo adaptativo</h3>`;
+            if (!e.ok) { box.innerHTML = head + `<p class="text-xs text-slate-400">${e.why}</p>`; return; }
+            const t = targetsConfig[currentPhase], cur = (t.train.kcal + t.rest.kcal) / 2;
+            const sug = buildTargetsFromTdee(e.tdee, e.weight)[currentPhase];
+            const sugAvg = (sug.train.kcal + sug.rest.kcal) / 2;
+            box.innerHTML = head + `<p class="text-xs text-slate-300">Gasto estimado: <b class="text-ink">${r0(e.tdee)} kcal/día</b> (comes de media ${r0(e.avg)} y tu peso cambia ${signed(r1(e.slope * 7))} kg/semana).</p>
+                <p class="text-xs text-slate-300">Tu objetivo medio de ${PHASE_LABEL[currentPhase].toLowerCase()} es ${r0(cur)} kcal; sugerencia: <b class="text-ink">${r0(sugAvg)} kcal</b> (entreno ${sug.train.kcal} / descanso ${sug.rest.kcal}).</p>
+                <button onclick="applyAdaptive()" class="w-full py-2 bg-brand-600 text-white font-bold rounded-xl text-xs">Aplicar a la fase actual</button>
+                <p class="text-[10px] text-slate-500">Es una estimación: no cambia nada hasta que tú lo apliques.</p>`;
+        }
+        async function applyAdaptive() {
+            const e = estimateTdee(); if (!e.ok) return;
+            const sug = buildTargetsFromTdee(e.tdee, e.weight)[currentPhase];
+            if (!await confirmDialog(`Se actualizarán los objetivos de ${PHASE_LABEL[currentPhase].toLowerCase()}: entreno ${sug.train.kcal} kcal y descanso ${sug.rest.kcal} kcal (con macros recalculados). El historial no cambia.`, 'Aplicar', false, 'Aplicar sugerencia')) return;
+            targetsConfig[currentPhase] = sug;
+            saveData(); renderAll(); renderAdaptive();
+            toast('Objetivos actualizados');
+        }
+
+        // --- Asistente inicial ---
+        let ob = null;
+        function openOnboarding(repeat) {
+            const p = settings.profile || {};
+            ob = { step: repeat ? 1 : 0, repeat, sex: p.sex || 'm', age: p.age || '', height: p.height || '', weight: p.weight || '', activity: p.activity || '1.45', goal: currentPhase || 'deficit', accent: settings.accent || 'green' };
+            renderOnboard();
+            openModal('onboardModal');
+        }
+        function obRead() {
+            ['age', 'height', 'weight'].forEach(k => { const el = $('ob_' + k); if (el) ob[k] = el.value; });
+            const a = $('ob_activity'); if (a) ob.activity = a.value;
+        }
+        function obCalc() {
+            const w = num(ob.weight), h = num(ob.height), a = num(ob.age);
+            const bmr = 10 * w + 6.25 * h - 5 * a + (ob.sex === 'm' ? 5 : -161);
+            return { bmr, tdee: bmr * num(ob.activity, 1.45) };
+        }
+        function obNext() {
+            obRead();
+            if (ob.step === 1 && !(num(ob.age) > 10 && num(ob.height) > 100 && num(ob.weight) > 30)) { toast('Rellena edad, altura y peso'); return; }
+            ob.step++; renderOnboard();
+        }
+        function obBack() { obRead(); ob.step = Math.max(0, ob.step - 1); renderOnboard(); }
+        function obSet(k, v) { obRead(); ob[k] = v; if (k === 'accent') { settings.accent = v; applyTheme(); } renderOnboard(); }
+        function obSkip() { settings.onboarded = true; saveData(); closeModal('onboardModal'); }
+        function obFinish() {
+            const { tdee } = obCalc(), w = num(ob.weight);
+            targetsConfig = Object.assign(targetsConfig, buildTargetsFromTdee(tdee, w));
+            settings.profile = Object.assign(settings.profile || {}, { weight: w, height: num(ob.height), age: num(ob.age), sex: ob.sex, activity: ob.activity });
+            settings.accent = ob.accent; settings.onboarded = true;
+            currentPhase = ob.goal; $('phaseSelector').value = currentPhase;
+            if (w > 0) weights[todayStr()] = w;
+            applyTheme(); saveData(); closeModal('onboardModal'); renderAll();
+            toast('¡Todo listo! Objetivos calculados');
+        }
+        function renderOnboard() {
+            $('obDots').innerHTML = [0, 1, 2, 3].map(i => `<span class="h-1.5 rounded-full ${i === ob.step ? 'w-6 bg-brand-500' : 'w-1.5 bg-slate-700'}"></span>`).join('');
+            const inp = (id, label, v, ph) => `<div><label class="text-[10px] text-slate-400 block mb-1 font-semibold uppercase tracking-wide">${label}</label><input id="${id}" type="number" inputmode="decimal" value="${v}" placeholder="${ph}" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-ink text-center font-bold focus:outline-none focus:border-brand-500"></div>`;
+            const chip = (on, label, fn) => `<button onclick="${fn}" class="py-2.5 rounded-xl text-sm font-bold border ${on ? 'bg-brand-600 border-brand-600 text-white' : 'bg-slate-800 border-slate-700 text-slate-300'}">${label}</button>`;
+            const nav = (back, next, nextLabel) => `<div class="flex gap-2 pt-2">${back ? `<button onclick="obBack()" class="px-4 py-3 bg-slate-800 border border-slate-700 text-ink rounded-xl text-sm font-semibold">Atrás</button>` : ''}<button onclick="${next}" class="flex-1 py-3 bg-brand-600 text-white font-bold rounded-xl text-sm">${nextLabel}</button></div>`;
+            let h = '';
+            if (ob.step === 0) {
+                h = `<div class="text-center space-y-3"><img src="icon-192.png" alt="" class="w-20 h-20 rounded-2xl mx-auto shadow-lg"><h2 class="text-xl font-extrabold text-ink">Bienvenido a Nutrición Pro</h2><p class="text-sm text-slate-400">Te hago unas preguntas rápidas para calcular tus objetivos de calorías y macros. Podrás cambiarlos cuando quieras.</p></div>
+                    <button onclick="obNext()" class="w-full py-3 bg-brand-600 text-white font-bold rounded-xl text-sm">Empezar</button>
+                    <button onclick="obSkip()" class="w-full text-xs text-slate-400 underline">Saltar y configurar luego</button>`;
+            } else if (ob.step === 1) {
+                h = `<h2 class="text-lg font-extrabold text-ink">Sobre ti</h2><div class="grid grid-cols-2 gap-2">${chip(ob.sex === 'm', 'Hombre', "obSet('sex','m')")}${chip(ob.sex === 'f', 'Mujer', "obSet('sex','f')")}</div>
+                    <div class="grid grid-cols-3 gap-2">${inp('ob_age', 'Edad', ob.age, 'años')}${inp('ob_height', 'Altura', ob.height, 'cm')}${inp('ob_weight', 'Peso', ob.weight, 'kg')}</div>` + nav(!ob.repeat, 'obNext()', 'Siguiente');
+            } else if (ob.step === 2) {
+                h = `<h2 class="text-lg font-extrabold text-ink">Tu objetivo</h2><div class="grid grid-cols-3 gap-2">${chip(ob.goal === 'deficit', 'Perder', "obSet('goal','deficit')")}${chip(ob.goal === 'maintenance', 'Mantener', "obSet('goal','maintenance')")}${chip(ob.goal === 'surplus', 'Ganar', "obSet('goal','surplus')")}</div>
+                    <div><label class="text-[10px] text-slate-400 block mb-1 font-semibold uppercase tracking-wide">Actividad</label><select id="ob_activity" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-ink">${[['1.3', 'Ligera'], ['1.45', 'Moderada (gym 3-4 días)'], ['1.6', 'Alta (gym + trabajo activo)']].map(([v, l]) => `<option value="${v}" ${v === String(ob.activity) ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` + nav(true, 'obNext()', 'Siguiente');
+            } else {
+                const { bmr, tdee } = obCalc(), t = buildTargetsFromTdee(tdee, num(ob.weight))[ob.goal];
+                h = `<h2 class="text-lg font-extrabold text-ink">Tus objetivos</h2><p class="text-xs text-slate-400">Metabolismo basal ${r0(bmr)} kcal · gasto estimado ${r0(tdee)} kcal/día</p>
+                    ${['train', 'rest'].map(k => `<div class="bg-slate-800/60 rounded-xl p-3"><div class="text-xs font-bold text-slate-300">${k === 'train' ? 'Día de entreno' : 'Día de descanso'}</div><div class="text-xl font-extrabold text-ink">${t[k].kcal} <span class="text-xs text-slate-400">kcal</span></div><div class="text-xs"><span class="text-rose-400">P ${t[k].pro}</span> · <span class="text-amber-400">C ${t[k].carb}</span> · <span class="text-violet-400">G ${t[k].fat}</span></div></div>`).join('')}
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Color de la app</div>
+                    <div class="flex gap-2 flex-wrap">${Object.keys(ACCENTS).map(k => `<button onclick="obSet('accent','${k}')" aria-label="${k}" class="w-9 h-9 rounded-full flex items-center justify-center text-white ${ob.accent === k ? 'ring-2 ring-offset-2 ring-slate-400' : ''}" style="background:${ACCENTS[k]}">${ob.accent === k ? ic('check') : ''}</button>`).join('')}</div>` + nav(true, 'obFinish()', 'Empezar');
+            }
+            $('obBody').innerHTML = h;
+        }
         /* =====================================================
            EMOJIS Y MINIATURAS (cada alimento tiene imagen)
         ===================================================== */
@@ -2324,7 +3480,7 @@
         // Miniatura: foto del alimento si existe (encima) y, si no carga o no hay, emoji
         function thumbHtml(food, name, cls = 'w-11 h-11', textCls = 'text-xl') {
             const img = food && food.img;
-            return `<div class="relative ${cls} shrink-0 rounded-xl bg-slate-800 overflow-hidden flex items-center justify-center ${textCls}">${emojiFor(name)}${img ? `<img src="${esc(img)}" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover bg-white" onerror="this.remove()">` : ''}</div>`;
+            return `<div class="relative ${cls} shrink-0 rounded-xl bg-slate-800 overflow-hidden flex items-center justify-center ${textCls}">${food && food.recipe ? '🍲' : emojiFor(name)}${img ? `<img src="${esc(img)}" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover bg-white" onerror="this.remove()">` : ''}</div>`;
         }
 
         /* =====================================================
@@ -2403,15 +3559,16 @@
                 spain: Array.isArray(p.countries_tags) && p.countries_tags.includes('en:spain')
             };
         }
-        async function offSearch(q) {
+        async function offSearch(q, opts = {}) {
             // 1) buscador moderno (Search-a-licious); 2) buscador clásico como respaldo
             try {
-                const r = await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=40&langs=es&fields=${OFF_FIELDS}`);
+                const r = await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=${opts.size || 40}&langs=es&fields=${OFF_FIELDS}`, { signal: opts.signal });
                 if (!r.ok) throw new Error('http ' + r.status);
                 const d = await r.json();
                 return (d.hits || []).map(normalizeOff).filter(Boolean);
             } catch (e) {
-                const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=40&sort_by=unique_scans_n&fields=${OFF_FIELDS}`);
+                if (e && e.name === 'AbortError') throw e;
+                const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=${opts.size || 40}&sort_by=unique_scans_n&fields=${OFF_FIELDS}`, { signal: opts.signal });
                 if (!r.ok) throw new Error('http ' + r.status);
                 const d = await r.json();
                 return (d.products || []).map(normalizeOff).filter(Boolean);
@@ -2421,7 +3578,7 @@
             onlineMode = mode || 'fill';
             const editorOpen = !$('foodEditModal').classList.contains('hidden');
             const q = prefill != null ? prefill : (editorOpen ? $('newFoodName').value : '');
-            $('onlineTitle').textContent = onlineMode === 'photo' ? '🔎 Elegir foto' : '🌐 Buscar en Open Food Facts';
+            $('onlineTitle').innerHTML = onlineMode === 'photo' ? ic('search','w-5 h-5') + ' Elegir foto' : ic('globe','w-5 h-5') + ' Buscar en Open Food Facts';
             $('onlineQuery').value = q || '';
             $('onlineResults').innerHTML = '';
             $('onlineStatus').textContent = '';
@@ -2537,9 +3694,9 @@
         }
         function renderModalMealChips() {
             const m = MEAL_TYPES.find(x => x.id === activeMealToAdd);
-            $('modalMealTitle').textContent = `${m.icon} ${m.label}`;
+            $('modalMealTitle').innerHTML = `<span class="inline-flex items-center gap-1.5">${ic(m.ic || 'utensils', 'w-5 h-5')} ${m.label}</span>`;
             $('modalMealChips').innerHTML = MEAL_TYPES.map(x => `
-                <button onclick="setModalMeal('${x.id}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border ${x.id === activeMealToAdd ? 'bg-brand-600 border-brand-600 text-white' : 'bg-slate-800 border-slate-700 text-slate-300'}">${x.icon} ${x.label}</button>`).join('');
+                <button onclick="setModalMeal('${x.id}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border ${x.id === activeMealToAdd ? 'bg-brand-600 border-brand-600 text-white' : 'bg-slate-800 border-slate-700 text-slate-300'}">${ic(x.ic, 'w-3.5 h-3.5')} ${x.label}</button>`).join('');
         }
         function setModalMeal(id) { activeMealToAdd = id; renderModalMealChips(); }
 
@@ -2560,6 +3717,7 @@
                 });
             })();
 
+            setupSwipe(); setupSheetDrag(); hydrateIcons();
             // Selects estáticos
             $('editItemMeal').innerHTML = MEAL_TYPES.map(m => `<option value="${m.id}">${m.icon} ${m.label}</option>`).join('');
 
@@ -2576,7 +3734,7 @@
             let t0 = null;
             const diary = $('view-diary');
             diary.addEventListener('touchstart', e => {
-                t0 = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+                t0 = e.touches.length === 1 && !e.target.closest('.swipe-row, .no-daystride, [data-noswipe]') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
             }, { passive: true });
             diary.addEventListener('touchend', e => {
                 if (!t0) return;
@@ -2617,6 +3775,7 @@
             calendarViewDate.setDate(1);
             ensureDayExists(selectedDate);
             renderAll();
+            if (!settings.onboarded) openOnboarding(false);
         }
 
         setupOnce();

@@ -1,6 +1,6 @@
 // Service worker de Nutrición Pro: permite usar la app sin conexión.
 // Si cambias index.html, sube la versión de CACHE para que los móviles se actualicen.
-const CACHE = 'nutricion-pro-v2';
+const CACHE = 'nutricion-pro-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const CDN = [
     'https://cdn.tailwindcss.com',
