@@ -53,8 +53,6 @@
         html.light { color-scheme: light; }
         body {
             background-color: var(--bg);
-            background-image: linear-gradient(180deg, rgb(var(--brand5) / .09), transparent 240px);
-            background-repeat: no-repeat;
             color: rgb(var(--ink));
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             -webkit-tap-highlight-color: transparent;
@@ -88,8 +86,8 @@
         main button, .sheet button { transition: transform .12s ease, background-color .15s ease, color .15s ease; }
         main button:active, .sheet button:active { transform: scale(.96); }
         @media (prefers-reduced-motion: reduce) { .row-new, .bar-in, .badge-pop, .empty-ico { animation: none !important; } main button:active, .sheet button:active { transform: none; } }
-        #scanFallback video, #scan2Fallback video { width: 100% !important; height: 100% !important; object-fit: cover; }
-        #scan2Fallback { display: flex; align-items: center; justify-content: center; }
+        #scanFallback video, #scan2Fallback video { width: 100% !important; height: auto !important; display: block; }
+        #scan2Fallback { position: static !important; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes sheetUp { from { transform: translateY(28px); opacity: 0; } to { transform: none; opacity: 1; } }
         @keyframes toastIn { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -3184,7 +3182,7 @@ Falafel|333|13|32|18|unidad=17`;
                     $('scanVideo').classList.add('hidden');
                     if (!window.Html5Qrcode) await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'); if (!window.Html5Qrcode) throw { message: 'script load' };
                     html5Scanner = new Html5Qrcode('scanFallback', H5_OPTS());
-                    await html5Scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 140 } }, txt => onScanned(txt), () => {});
+                    await html5Scanner.start({ facingMode: 'environment' }, { fps: 10, aspectRatio: 1.3333 }, txt => onScanned(txt), () => {});
                 }
             } catch (err) {
                 stopScan();
@@ -3349,10 +3347,10 @@ Falafel|333|13|32|18|unidad=17`;
                         try { const c = await det.detect(v); if (c.length) handleScannedCode(c[0].rawValue); } catch (e) {}
                     }, 350);
                 } else {
-                    $('scan2Video').classList.add('hidden');
+                    $('scan2Video').classList.add('hidden'); $('scan2Box').style.aspectRatio = 'auto';
                     if (!window.Html5Qrcode) await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'); if (!window.Html5Qrcode) throw { message: 'script load' };
                     sc2.h5 = new Html5Qrcode('scan2Fallback', H5_OPTS());
-                    await sc2.h5.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 140 } }, t => handleScannedCode(t), () => {});
+                    await sc2.h5.start({ facingMode: 'environment' }, { fps: 10, aspectRatio: 1.3333 }, t => handleScannedCode(t), () => {});
                 }
             } catch (e) {
                 scanStop2();
@@ -3366,7 +3364,7 @@ Falafel|333|13|32|18|unidad=17`;
             const v = $('scan2Video'); if (v) v.srcObject = null;
             const h = sc2.h5; sc2.h5 = null;
             if (h) { try { await h.stop(); h.clear(); } catch (e) {} }
-            $('scan2Box').classList.add('hidden');
+            $('scan2Box').classList.add('hidden'); $('scan2Box').style.aspectRatio = '4/3';
             $('scan2Toggle').innerHTML = ic('camera') + ' Iniciar cámara';
         }
 
