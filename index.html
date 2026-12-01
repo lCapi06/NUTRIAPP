@@ -88,6 +88,8 @@
         main button, .sheet button { transition: transform .12s ease, background-color .15s ease, color .15s ease; }
         main button:active, .sheet button:active { transform: scale(.96); }
         @media (prefers-reduced-motion: reduce) { .row-new, .bar-in, .badge-pop, .empty-ico { animation: none !important; } main button:active, .sheet button:active { transform: none; } }
+        #scanFallback video, #scan2Fallback video { width: 100% !important; height: 100% !important; object-fit: cover; }
+        #scan2Fallback { display: flex; align-items: center; justify-content: center; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes sheetUp { from { transform: translateY(28px); opacity: 0; } to { transform: none; opacity: 1; } }
         @keyframes toastIn { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -164,7 +166,7 @@
     <script>window.__splashT = performance.now();</script>
 
     <!-- CABECERA -->
-    <header id="appHeader" class="sticky top-0 z-30 bg-slate-950/75 backdrop-blur-md px-3 pb-2" style="padding-top: calc(env(safe-area-inset-top) + 0.5rem);">
+    <header id="appHeader" class="sticky top-0 z-30 bg-slate-950 border-b border-slate-800/60 px-3 pb-2" style="padding-top: calc(env(safe-area-inset-top) + 0.5rem);">
         <div class="flex items-center justify-between">
             <div class="relative flex items-center gap-2">
                 <button onclick="changeDate(-1)" class="w-9 h-9 rounded-full bg-slate-900 border border-slate-800 text-slate-300 flex items-center justify-center active:bg-slate-800" aria-label="Día anterior">
@@ -463,7 +465,7 @@
     </main>
 
     <!-- ===== MODAL: CALCULAR CANTIDADES ===== -->
-    <div id="calcModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeCalc()">
+    <div id="calcModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeCalc()">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-start">
@@ -482,7 +484,7 @@
     </div>
 
     <!-- ===== MODAL: RECETA ===== -->
-    <div id="recipeModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeRecipeEditor()">
+    <div id="recipeModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeRecipeEditor()">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center">
@@ -514,7 +516,7 @@
     </div>
 
     <!-- ===== MODAL: AÑADIR ALIMENTO ===== -->
-    <div id="addFoodModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end justify-center" onclick="if(event.target===this) closeAddFoodModal()">
+    <div id="addFoodModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end justify-center" onclick="if(event.target===this) closeAddFoodModal()">
         <div class="sheet bg-slate-900 border-t border-slate-700 w-full max-w-md rounded-t-3xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center">
@@ -571,7 +573,7 @@
     </div>
 
     <!-- ===== MODAL: ENTRADA RÁPIDA ===== -->
-    <div id="quickModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('quickModal')">
+    <div id="quickModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('quickModal')">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-3" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
             <h3 class="text-base font-bold text-ink flex items-center gap-2"><i data-ic="bolt" class="w-5 h-5"></i> Entrada rápida</h3>
@@ -587,7 +589,7 @@
     </div>
 
     <!-- ===== MODAL: EDITAR ALIMENTO DEL DÍA ===== -->
-    <div id="editItemModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end justify-center" onclick="if(event.target===this) closeEditItem()">
+    <div id="editItemModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end justify-center" onclick="if(event.target===this) closeEditItem()">
         <div class="sheet bg-slate-900 border-t border-slate-700 w-full max-w-md rounded-t-3xl p-5 space-y-3.5" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center gap-3">
@@ -623,7 +625,7 @@
     </div>
 
     <!-- ===== MODAL: ALTA / EDICIÓN DE ALIMENTO (BASE DE DATOS) ===== -->
-    <div id="foodEditModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeFoodEdit()">
+    <div id="foodEditModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeFoodEdit()">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center">
@@ -705,7 +707,7 @@
     </div>
 
     <!-- ===== MODAL: BUSCAR EN INTERNET (Open Food Facts) ===== -->
-    <div id="onlineModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('onlineModal')">
+    <div id="onlineModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('onlineModal')">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center">
@@ -724,7 +726,7 @@
     </div>
 
     <!-- ===== MODAL: ESCÁNER CONTINUO ===== -->
-    <div id="scanModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeScanModal()">
+    <div id="scanModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeScanModal()">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center">
@@ -754,7 +756,7 @@
     </div>
 
     <!-- ===== MODAL: REPETIR COMIDA ===== -->
-    <div id="repeatModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('repeatModal')">
+    <div id="repeatModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('repeatModal')">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[85vh] overflow-y-auto space-y-3" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center">
@@ -766,7 +768,7 @@
     </div>
 
     <!-- ===== MODAL: COPIAR DÍA ===== -->
-    <div id="copyDayModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('copyDayModal')">
+    <div id="copyDayModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('copyDayModal')">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center">
@@ -798,7 +800,7 @@
     </div>
 
     <!-- ===== MODAL: PLANTILLAS ===== -->
-    <div id="templatesModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeTemplatesModal()">
+    <div id="templatesModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeTemplatesModal()">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[85vh] overflow-y-auto space-y-4" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center border-b border-slate-800 pb-3">
@@ -811,7 +813,7 @@
     </div>
 
     <!-- ===== MODAL: AJUSTES ===== -->
-    <div id="settingsModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeSettingsModal()">
+    <div id="settingsModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeSettingsModal()">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-4" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
             <div class="flex justify-between items-center border-b border-slate-800 pb-3">
@@ -943,7 +945,7 @@
     </div>
 
     <!-- ===== DIÁLOGO GENÉRICO (confirmar / pedir texto) ===== -->
-    <div id="dialogModal" class="modal fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] hidden items-center justify-center px-6" onclick="if(event.target===this) dialogCancel()">
+    <div id="dialogModal" class="modal fixed inset-0 bg-black/80 z-[60] hidden items-center justify-center px-6" onclick="if(event.target===this) dialogCancel()">
         <div class="sheet bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-5 space-y-3">
             <h3 id="dialogTitle" class="text-base font-bold text-ink"></h3>
             <p id="dialogMessage" class="text-sm text-slate-300"></p>
@@ -958,7 +960,7 @@
     <div id="toastContainer" class="fixed left-0 right-0 z-[70] px-3 flex flex-col items-center gap-2 pointer-events-none" style="bottom: calc(4.75rem + env(safe-area-inset-bottom));"></div>
 
     <!-- NAVEGACIÓN INFERIOR -->
-    <nav class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 flex items-end justify-around pt-2 z-30" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
+    <nav class="fixed bottom-0 inset-x-0 bg-slate-900/95 border-t border-slate-800 flex items-end justify-around pt-2 z-30" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
         <button onclick="switchTab('diary')" id="nav-diary" class="flex-1 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold nav-active">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
             <span>Diario</span>
@@ -983,7 +985,7 @@
     </nav>
 
     <!-- ===== ASISTENTE INICIAL ===== -->
-    <div id="onboardModal" class="modal fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div id="onboardModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
         <div class="sheet bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4">
             <div id="obDots" class="flex justify-center gap-1.5"></div>
             <div id="obBody"></div>
@@ -3140,6 +3142,28 @@ Falafel|333|13|32|18|unidad=17`;
                 document.head.appendChild(s);
             });
         }
+        function camErrMsg(e) {
+            const n = e && e.name;
+            if (!window.isSecureContext || !navigator.mediaDevices) return 'La cámara solo funciona desde una página segura (https).';
+            if (n === 'NotAllowedError' || n === 'SecurityError') return 'Permiso de cámara denegado: actívalo en los ajustes del navegador o de la app.';
+            if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No se encontró ninguna cámara.';
+            if (n === 'NotReadableError') return 'La cámara está en uso por otra app. Ciérrala e inténtalo de nuevo.';
+            if (e && /script|load/i.test(String(e.type || e.message || ''))) return 'No se pudo cargar el lector (¿sin conexión?). Escribe el código a mano.';
+            return 'No se pudo abrir la cámara' + (n ? ' (' + n + ')' : '') + '. Escribe el código a mano.';
+        }
+        async function openCamStream() {
+            const tries = [{ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }, { video: { facingMode: 'environment' }, audio: false }, { video: true, audio: false }];
+            let last;
+            for (const c of tries) { try { return await navigator.mediaDevices.getUserMedia(c); } catch (e) { last = e; if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) break; } }
+            throw last;
+        }
+        async function playVideo(v, stream) {
+            v.classList.remove('hidden'); v.muted = true; v.setAttribute('playsinline', ''); v.setAttribute('autoplay', '');
+            v.srcObject = stream;
+            await new Promise(res => { if (v.readyState >= 2) res(); else { v.onloadedmetadata = () => res(); setTimeout(res, 2500); } });
+            await v.play();
+        }
+        const H5_OPTS = () => ({ formatsToSupport: window.Html5QrcodeSupportedFormats ? [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E] : undefined, verbose: false });
         function toggleScan() { scanning ? stopScan() : startScan(); }
         async function startScan() {
             if (scanning) return;
@@ -3150,21 +3174,21 @@ Falafel|333|13|32|18|unidad=17`;
             try {
                 if ('BarcodeDetector' in window) {
                     const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
-                    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+                    scanStream = await openCamStream();
                     const v = $('scanVideo');
-                    v.srcObject = scanStream;
-                    await v.play();
+                    await playVideo(v, scanStream);
                     scanTimer = setInterval(async () => {
                         try { const codes = await detector.detect(v); if (codes.length) onScanned(codes[0].rawValue); } catch (e) {}
                     }, 350);
                 } else {
-                    await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');
-                    html5Scanner = new Html5Qrcode('scanFallback');
+                    $('scanVideo').classList.add('hidden');
+                    if (!window.Html5Qrcode) await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'); if (!window.Html5Qrcode) throw { message: 'script load' };
+                    html5Scanner = new Html5Qrcode('scanFallback', H5_OPTS());
                     await html5Scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 140 } }, txt => onScanned(txt), () => {});
                 }
             } catch (err) {
                 stopScan();
-                setBarcodeStatus('No se pudo abrir la cámara. Escribe el código a mano.');
+                setBarcodeStatus(camErrMsg(err));
             }
         }
         function onScanned(code) {
@@ -3318,19 +3342,21 @@ Falafel|333|13|32|18|unidad=17`;
             try {
                 if ('BarcodeDetector' in window) {
                     const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
-                    sc2.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
-                    const v = $('scan2Video'); v.srcObject = sc2.stream; await v.play();
+                    sc2.stream = await openCamStream();
+                    await playVideo($('scan2Video'), sc2.stream);
+                    const v = $('scan2Video');
                     sc2.timer = setInterval(async () => {
                         try { const c = await det.detect(v); if (c.length) handleScannedCode(c[0].rawValue); } catch (e) {}
                     }, 350);
                 } else {
-                    if (!window.Html5Qrcode) await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');
-                    sc2.h5 = new Html5Qrcode('scan2Fallback');
+                    $('scan2Video').classList.add('hidden');
+                    if (!window.Html5Qrcode) await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'); if (!window.Html5Qrcode) throw { message: 'script load' };
+                    sc2.h5 = new Html5Qrcode('scan2Fallback', H5_OPTS());
                     await sc2.h5.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 140 } }, t => handleScannedCode(t), () => {});
                 }
             } catch (e) {
                 scanStop2();
-                $('scan2Status').textContent = 'No se pudo abrir la cámara. Escribe el código a mano.';
+                $('scan2Status').textContent = camErrMsg(e);
             }
         }
         async function scanStop2() {
