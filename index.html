@@ -1280,7 +1280,9 @@
                 if (!log.items.length) return snapFor(dayPhase(log));
                 log.snap = snapFor(dayPhase(log));
             }
-            return log.snap;
+            // El modo "según lo quemado" se aplica también a días pasados: la copia guardada solo congela los objetivos fijos.
+            const cur = snapFor(log.snap.phase || dayPhase(log)), sn = log.snap;
+            return { ...sn, mode: cur.mode, margin: sn.mode === 'burn' && sn.margin !== undefined ? sn.margin : cur.margin, estTrain: cur.estTrain, estRest: cur.estRest };
         }
         function getBaseTarget(dateStr) {
             const log = appLogs[dateStr];
