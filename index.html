@@ -331,6 +331,7 @@
                         <div id="fatLeft" class="text-[10px] text-slate-500 mt-1"></div>
                     </div>
                 </div>
+                <div id="goalMsg" class="hidden mt-3 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-xs font-bold text-center"></div>
             </div>
 
             <div class="flex items-center justify-between gap-2">
@@ -340,7 +341,6 @@
                 <button onclick="shareDay()" class="py-2.5 px-3.5 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-slate-400" aria-label="Compartir resumen del día" title="Compartir resumen"><i data-ic="upload" class="w-4 h-4"></i></button>
             </div>
 
-            <button onclick="openCalc()" class="w-full py-3 bg-brand-500/15 border border-brand-500/40 text-brand-400 rounded-2xl text-sm font-bold flex items-center justify-center gap-2"><i data-ic="calc" class="w-5 h-5"></i> Calcular cantidades para llegar al objetivo</button>
             <div id="insightCard" class="hidden"></div>
             <div id="suggestCard" class="hidden"></div>
             <div id="mealsContainer" class="space-y-3"></div>
@@ -483,6 +483,16 @@
     </main>
 
     <!-- ===== MODAL: CALCULAR CANTIDADES ===== -->
+    <div id="mealCalcModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('mealCalcModal')">
+        <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+            <div class="sheet-handle sm:hidden"><i></i></div>
+            <div class="flex justify-between items-start">
+                <h3 id="mealCalcTitle" class="text-base font-bold text-ink flex items-center gap-2"></h3>
+                <button onclick="closeModal('mealCalcModal')" class="text-slate-400" aria-label="Cerrar"><i data-ic="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="mealCalcBody" class="space-y-3"></div>
+        </div>
+    </div>
     <div id="calcModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeCalc()">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
@@ -931,9 +941,9 @@
 
             </div>
             <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-2">
-                <h4 class="text-xs font-bold uppercase text-slate-400"><i data-ic="utensils" class="w-4 h-4"></i> Reparto del día por comidas (%)</h4>
-                <p class="text-[11px] text-slate-400">Sirve para mostrar cuánto te queda en cada comida. Se ajusta solo para sumar 100 %.</p>
-                <div id="shareInputs" class="grid grid-cols-5 gap-1.5"></div>
+                <h4 class="text-xs font-bold uppercase text-slate-400"><i data-ic="utensils" class="w-4 h-4"></i> Reparto del día por comidas</h4>
+                <p class="text-[11px] text-slate-400">Cada toma recibe un porcentaje de proteína, hidratos y grasa según la fase del día (déficit, mantenimiento o superávit). Sirve para el «Previsto» de cada tarjeta, su calculadora y las sugerencias.</p>
+                <div id="shareInputs" class="hidden"></div>
             </div>
             <!-- Agua -->
             <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-2">
@@ -1632,7 +1642,9 @@
 
             // Objetivo cumplido (solo lo comido) + confeti al pasar de "no cumplido" a "cumplido"
             const proRatio = base.pro > 0 ? eaten.pro / base.pro : 0;
-            const isGoalMet = kcalRatio >= 0.95 && kcalRatio <= 1.05 && proRatio >= 0.95;
+            const carbRatio = base.carb > 0 ? eaten.carb / base.carb : 1, fatRatio = base.fat > 0 ? eaten.fat / base.fat : 1;
+            const isGoalMet = eatenKcal > 0 && kcalRatio >= 0.95 && kcalRatio <= 1.05 && proRatio >= 0.95 && proRatio <= 1.2 && carbRatio >= 0.85 && carbRatio <= 1.15 && fatRatio >= 0.85 && fatRatio <= 1.15;
+            { const gm = $('goalMsg'); gm.classList.toggle('hidden', !isGoalMet); gm.textContent = isGoalMet ? (selectedDate === todayStr() ? '¡Objetivo de calorías y macros cumplido hoy! Buen trabajo.' : '¡Objetivo de calorías y macros cumplido este día! Buen trabajo.') : ''; }
             const card = $('summaryCard');
             card.classList.toggle('goal-achieved-glow', isGoalMet);
             { const gb = $('goalAchievementBadge'), was = !gb.classList.contains('hidden'); gb.classList.toggle('hidden', !isGoalMet); if (isGoalMet && !was) { gb.classList.remove('badge-pop'); void gb.offsetWidth; gb.classList.add('badge-pop'); } }
@@ -1741,6 +1753,7 @@
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
                             <button onclick="openRepeatModal('${meal.id}')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center" aria-label="Repetir de otro día">${ic('history')}</button>
+                            <button onclick="openMealCalc('${meal.id}')" class="w-8 h-8 rounded-full ${mealItems.some(i => i.status === 'planned') ? 'bg-brand-500/20 text-brand-400' : 'bg-slate-800 text-slate-500'} flex items-center justify-center" aria-label="Calcular cantidades de esta toma">${ic('calc')}</button>
                             ${mealItems.length > 0 ? `<button onclick="saveMealAsTemplate('${meal.id}')" class="w-8 h-8 rounded-full bg-slate-800 text-amber-400 text-sm flex items-center justify-center" aria-label="Guardar como plantilla">${ic('save')}</button>` : ''}
                             <button onclick="openAddFoodModal('${meal.id}')" class="w-8 h-8 rounded-full bg-brand-500/20 text-brand-400 active:bg-brand-600 active:text-white flex items-center justify-center font-bold text-xl" aria-label="Añadir alimento">+</button>
                         </div>
@@ -1783,19 +1796,34 @@
             const out = {}; MEAL_TYPES.forEach(m => out[m.id] = tot > 0 ? num(s[m.id], DEFAULT_SHARE[m.id]) / tot : DEFAULT_SHARE[m.id]);
             return out;
         }
-        function mealBudget(mealId) {
-            const t = getDayTarget(selectedDate), k = effectiveKcal(selectedDate).kcal, sh = mealShares()[mealId] || 0;
-            return { kcal: k * sh, pro: t.pro * sh };
+        // Reparto de cada macro (P, C, G en %) por toma y fase: puntos medios de tu tabla.
+        const MEAL_SPLIT = {
+            deficit:     { desayuno: [22.5, 20, 27.5], almuerzo: [17.5, 12.5, 25], comida: [25, 27.5, 20],   merienda: [17.5, 25, 7.5],   cena: [22.5, 15, 17.5] },
+            maintenance: { desayuno: [20, 20, 25],     almuerzo: [17.5, 15, 20],   comida: [25, 27.5, 22.5], merienda: [17.5, 22.5, 12.5], cena: [22.5, 17.5, 20] },
+            surplus:     { desayuno: [20, 25, 25],     almuerzo: [17.5, 17.5, 20], comida: [22.5, 27.5, 22.5], merienda: [17.5, 22.5, 12.5], cena: [22.5, 17.5, 20] }
+        };
+        function mealMacroShare(phase, mealId) {
+            const tb = MEAL_SPLIT[phase] || MEAL_SPLIT.deficit, sum = [0, 0, 0];
+            MEAL_TYPES.forEach(m => tb[m.id].forEach((v, i) => sum[i] += v));
+            const v = tb[mealId] || [0, 0, 0];
+            return { pro: v[0] / sum[0], carb: v[1] / sum[1], fat: v[2] / sum[2] };
         }
+        function mealBudgetFor(date, mealId) {
+            const t = getDayTarget(date), k = effectiveKcal(date).kcal, s = mealMacroShare(dayPhase(appLogs[date]), mealId);
+            const pro = t.pro * s.pro, carb = t.carb * s.carb, fat = t.fat * s.fat;
+            const dk = 4 * t.pro + 4 * t.carb + 9 * t.fat;
+            return { pro, carb, fat, kcal: dk > 0 ? k * (4 * pro + 4 * carb + 9 * fat) / dk : 0 };
+        }
+        function mealBudget(mealId) { return mealBudgetFor(selectedDate, mealId); }
         function mealProgressHtml(mealId, mt, hasItems) {
             const b = mealBudget(mealId);
             if (!(b.kcal > 0)) return { line: '', bar: '' };
             const used = mt.eaten.kcal + mt.planned.kcal, usedP = mt.eaten.pro + mt.planned.pro;
-            if (!hasItems) return { line: `<div class="text-[11px] text-slate-500 mt-0.5">Previsto ~${r0(b.kcal)} kcal · ${r0(b.pro)} g prot</div>`, bar: '' };
+            if (!hasItems) return { line: `<div class="text-[11px] text-slate-500 mt-0.5">Previsto ~${r0(b.kcal)} kcal · P ${r0(b.pro)} · C ${r0(b.carb)} · G ${r0(b.fat)}</div>`, bar: '' };
             const ratio = used / b.kcal, left = b.kcal - used;
             const col = ratio > 1.1 ? 'rgb(var(--rose4))' : ratio >= 0.9 ? 'rgb(var(--amber4))' : 'rgb(var(--brand4))';
             const txt = left >= 0
-                ? `Quedan <b>${r0(left)}</b> kcal · <b>${Math.max(0, r0(b.pro - usedP))}</b> g prot`
+                ? `Quedan <b>${r0(left)}</b> kcal · <span class="text-rose-400">P ${Math.max(0, r0(b.pro - usedP))}</span> · <span class="text-amber-400">C ${Math.max(0, r0(b.carb - (mt.eaten.carb + mt.planned.carb)))}</span> · <span class="text-violet-400">G ${Math.max(0, r0(b.fat - (mt.eaten.fat + mt.planned.fat)))}</span>`
                 : `<span class="text-rose-400 font-semibold">Te pasas ${r0(-left)} kcal de lo previsto (${r0(b.kcal)})</span>`;
             return {
                 line: `<div class="text-[11px] text-slate-400 mt-0.5">${txt}</div>`,
@@ -1846,78 +1874,115 @@
             return h < 10 ? 'desayuno' : h < 12 ? 'almuerzo' : h < 16 ? 'comida' : h < 19 ? 'merienda' : 'cena';
         }
         let foldInitDate = null, mealCounts = {};
-        function suggestMealId() {
-            const hasItems = id => appLogs[selectedDate].items.some(i => i.meal === id);
-            const h = new Date().getHours();
-            const slot = h < 10 ? 'desayuno' : h < 12 ? 'almuerzo' : h < 16 ? 'comida' : h < 19 ? 'merienda' : 'cena';
-            let idx = selectedDate === todayStr() ? MEAL_TYPES.findIndex(m => m.id === slot) : 0;
-            for (let k = idx; k < MEAL_TYPES.length; k++) if (!hasItems(MEAL_TYPES[k].id)) return MEAL_TYPES[k].id;
-            for (let k = 0; k < MEAL_TYPES.length; k++) if (!hasItems(MEAL_TYPES[k].id)) return MEAL_TYPES[k].id;
-            return MEAL_TYPES[idx >= 0 ? idx : MEAL_TYPES.length - 1].id;
+        // Tomas que aún no tienes (desde la actual, si es hoy) y qué parte de lo que falta le toca a cada una según tu tabla.
+        function remainingMeals() {
+            const log = appLogs[selectedDate], slot = currentMealSlot();
+            const from = selectedDate === todayStr() ? Math.max(0, MEAL_TYPES.findIndex(m => m.id === slot)) : 0;
+            const rest = MEAL_TYPES.filter((m, i) => i >= from && !log.items.some(x => x.meal === m.id));
+            const rem = calcRemaining(), P = Math.max(0, rem.pro), C = Math.max(0, rem.carb), F = Math.max(0, rem.fat);
+            const phase = dayPhase(log), sh = rest.map(m => mealMacroShare(phase, m.id));
+            const sp = sh.reduce((a, s) => a + s.pro, 0) || 1, sc = sh.reduce((a, s) => a + s.carb, 0) || 1, sf = sh.reduce((a, s) => a + s.fat, 0) || 1;
+            const dk = 4 * P + 4 * C + 9 * F;
+            return { rem, meals: rest.map((m, i) => {
+                const need = { pro: P * sh[i].pro / sp, carb: C * sh[i].carb / sc, fat: F * sh[i].fat / sf };
+                need.kcal = dk > 0 ? Math.max(0, rem.kcal) * (4 * need.pro + 4 * need.carb + 9 * need.fat) / dk : 0;
+                return { m, need };
+            }) };
         }
-        function computeSuggestions() {
-            const rem = calcRemaining();
-            if (rem.kcal < 80) return [];
-            const R = [Math.max(0, rem.pro) * 4, Math.max(0, rem.carb) * 4, Math.max(0, rem.fat) * 9];
-            const nR = Math.hypot(...R); if (nR < 1) return [];
-            const used = new Set();
-            Object.values(appLogs).forEach(l => (l.items || []).forEach(i => { if (i.foodId) used.add(i.foodId); }));
-            let pool = foodsDB.filter(f => (used.has(f.id) || f.fav) && f.kcal > 0);
-            if (pool.length < 6) pool = pool.concat(foodsDB.filter(f => f.src === 'gen' && f.kcal > 0 && !pool.includes(f)));
-            const out = [];
-            pool.forEach(f => {
-                const v = [f.pro * 4 / 100, f.carb * 4 / 100, f.fat * 9 / 100];
-                const vv = v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; if (vv <= 0) return;
-                let g = (R[0] * v[0] + R[1] * v[1] + R[2] * v[2]) / vv;
-                g = Math.min(g, rem.kcal * 0.9 / (f.kcal / 100), 500);
-                let portion = null;
-                const u = f.units && f.units[0];
-                if (u) { let q = Math.max(0.5, Math.round(g / u.grams * 2) / 2); portion = { qty: q, label: u.label }; g = q * u.grams; }
-                else g = Math.max(10, Math.round(g / 5) * 5);
-                if (g * f.kcal / 100 > rem.kcal * 1.02) return;
-                const a = [v[0] * g, v[1] * g, v[2] * g];
-                const res = Math.hypot(R[0] - a[0], R[1] - a[1], R[2] - a[2]);
-                const gain = (nR - res) / nR;
-                if (gain < 0.12) return;
-                out.push({ f, g, portion, gain, kcal: f.kcal * g / 100, pro: f.pro * g / 100, carb: f.carb * g / 100, fat: f.fat * g / 100 });
+        // Ajusta las cantidades de una combinación de alimentos a lo previsto en una toma.
+        function fitCombo(list, need) {
+            const es = list.map(x => ({ food: x.food, fixed: 0, prior: Math.max(10, x.prior || 100), max: Math.min(solverMax(x.food), Math.max(40, (x.prior || 100) * 2.2)), unitG: x.unitG || 0, label: x.label || '' }));
+            solveQuantities(es, need);
+            const tot = { kcal: 0, pro: 0, carb: 0, fat: 0 };
+            es.forEach(e => {
+                const s = snapGrams(Math.max(e.grams, e.prior * 0.4), e.unitG); e.grams = s.g; e.q = s.q;
+                const k = e.grams / 100; tot.kcal += e.food.kcal * k; tot.pro += e.food.pro * k; tot.carb += e.food.carb * k; tot.fat += e.food.fat * k;
             });
-            out.sort((a, b) => b.gain - a.gain);
-            const res = [], seen = new Set();
-            for (const s of out) { const key = norm(s.f.name).split(' ')[0]; if (seen.has(key)) continue; seen.add(key); res.push(s); if (res.length >= 3) break; }
-            return res;
+            const nv = [4 * need.pro, 4 * need.carb, 9 * need.fat], tv = [4 * tot.pro, 4 * tot.carb, 9 * tot.fat];
+            const nn = Math.hypot(...nv) || 1, err = Math.hypot(nv[0] - tv[0], nv[1] - tv[1], nv[2] - tv[2]) / nn;
+            const kerr = need.kcal > 0 ? Math.abs(tot.kcal - need.kcal) / need.kcal : 1;
+            return { entries: es, tot, err: err + kerr * 0.5 };
         }
+        function computeMealCombos(mealId, need) {
+            const sig = new Map(), foodOf = id => foodsDB.find(x => String(x.id) === String(id));
+            Object.keys(appLogs).sort().forEach(d => {
+                if (d === selectedDate) return;
+                const its = (appLogs[d].items || []).filter(i => i.meal === mealId && i.status !== 'planned');
+                if (!its.length || its.length > 4 || its.some(i => !i.foodId || !foodOf(i.foodId))) return;
+                const key = its.map(i => String(i.foodId)).sort().join('|');
+                const s = sig.get(key) || { n: 0, last: '', g: {}, u: {} };
+                s.n++; s.last = d;
+                its.forEach(i => {
+                    const id = String(i.foodId); (s.g[id] = s.g[id] || []).push(i.grams);
+                    if (i.portion && i.portion.qty > 0) s.u[id] = { unitG: i.grams / i.portion.qty, label: i.portion.label };
+                });
+                sig.set(key, s);
+            });
+            const cands = [], seen = new Set();
+            [...sig.entries()].sort((a, b) => b[1].n - a[1].n || (a[1].last < b[1].last ? 1 : -1)).slice(0, 15).forEach(([key, s]) => {
+                const list = key.split('|').map(id => ({ food: foodOf(id), prior: s.g[id].reduce((a, b) => a + b, 0) / s.g[id].length, unitG: s.u[id] && s.u[id].unitG, label: s.u[id] && s.u[id].label }));
+                const r = fitCombo(list, need); r.n = s.n; r.kind = 'hist'; r.key = key; cands.push(r); seen.add(key);
+            });
+            // Combinaciones nuevas con lo que más tomas en esta comida (y tus favoritos)
+            let pool = freqFoods(mealId, 6);
+            foodsDB.filter(f => f.fav && f.kcal > 0 && !pool.includes(f)).slice(0, 3).forEach(f => pool.push(f));
+            if (pool.length < 4) {
+                const cnt = {};
+                Object.values(appLogs).forEach(l => (l.items || []).forEach(i => { if (i.foodId && i.status !== 'planned') cnt[i.foodId] = (cnt[i.foodId] || 0) + 1; }));
+                Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(id => foodOf(id)).filter(f => f && f.kcal > 0 && !pool.includes(f)).slice(0, 6).forEach(f => pool.push(f));
+            }
+            pool = pool.slice(0, 8);
+            const mk = f => { const u = f.units && f.units[0], l = f.last, g = l ? (f.units && f.units[l.unit] ? f.units[l.unit].grams * l.qty : l.qty) : 0; return { food: f, prior: g || (u ? u.grams : 100), unitG: u ? u.grams : 0, label: u ? u.label : '' }; };
+            const combos = [];
+            for (let a = 0; a < pool.length; a++) for (let b = a + 1; b < pool.length; b++) { combos.push([a, b]); for (let c = b + 1; c < pool.length; c++) combos.push([a, b, c]); }
+            combos.forEach(ix => {
+                const key = ix.map(i => String(pool[i].id)).sort().join('|'); if (seen.has(key)) return; seen.add(key);
+                const r = fitCombo(ix.map(i => mk(pool[i])), need); r.n = 0; r.kind = 'new'; r.key = key; cands.push(r);
+            });
+            cands.forEach(c => { c.score = c.err - 0.03 * Math.min(c.n, 5); });
+            return cands.filter(c => c.err <= 0.6).sort((a, b) => a.score - b.score).slice(0, 2);
+        }
+        let comboCache = {};
+        function computeSuggestions() { return remainingMeals().meals; }
         function renderSuggest(dayData) {
             const box = $('suggestCard'); if (!box) return;
-            suggestions = [];
-            const hasEaten = dayData.items.some(i => i.status !== 'planned');
-            if (hasEaten) suggestions = computeSuggestions();
-            if (!suggestions.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-            const rem = calcRemaining(), mid = suggestMealId(), ml = MEAL_TYPES.find(m => m.id === mid);
+            const info = remainingMeals(), rem = info.rem;
+            if (rem.kcal < 80 || !info.meals.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            comboCache = {};
+            let body = '';
+            if (suggestOpen) {
+                body = info.meals.map(({ m, need }) => {
+                    const opts = computeMealCombos(m.id, need); comboCache[m.id] = opts;
+                    const head = `<div class="flex items-baseline justify-between"><span class="text-xs font-bold text-ink flex items-center gap-1.5"><span class="text-brand-400">${ic(m.ic, 'w-4 h-4')}</span>${m.label}</span><span class="text-[10px] text-slate-400">~${r0(need.kcal)} kcal · <span class="text-rose-400">P ${r0(need.pro)}</span> · <span class="text-amber-400">C ${r0(need.carb)}</span> · <span class="text-violet-400">G ${r0(need.fat)}</span></span></div>`;
+                    if (!opts.length) return `<div class="space-y-1.5">${head}<div class="text-[11px] text-slate-500">Aún no tengo suficiente historial de ${m.label.toLowerCase()} para proponerte algo que encaje.</div></div>`;
+                    return `<div class="space-y-1.5">${head}${opts.map((o, i) => `<div class="bg-slate-800/60 rounded-xl p-2.5 space-y-1.5">
+                        <div class="text-[10px] font-bold uppercase tracking-wide ${o.kind === 'hist' ? 'text-brand-400' : 'text-slate-400'}">${o.kind === 'hist' ? `Lo que sueles tomar (${o.n} ${o.n === 1 ? 'vez' : 'veces'})` : 'Combinación con tus alimentos habituales'}</div>
+                        ${o.entries.map(e => `<div class="flex items-center gap-2">${thumbHtml(e.food, e.food.name, 'w-8 h-8', 'text-base')}<div class="flex-1 min-w-0 text-[12px] font-semibold text-ink truncate">${esc(e.food.name)}</div><div class="text-[11px] text-slate-400 shrink-0">${e.q && e.label ? fmtQty(e.q) + ' × ' + esc(e.label) : r0(e.grams) + ' g'}</div></div>`).join('')}
+                        <div class="flex items-center justify-between"><div class="text-[11px] text-slate-400">${r0(o.tot.kcal)} kcal · <span class="text-rose-400">P ${r0(o.tot.pro)}</span> · <span class="text-amber-400">C ${r0(o.tot.carb)}</span> · <span class="text-violet-400">G ${r0(o.tot.fat)}</span></div>
+                        <button onclick="addCombo('${m.id}',${i})" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-brand-500/20 text-brand-400 text-[11px] font-bold">+ ${m.label}</button></div></div>`).join('')}</div>`;
+                }).join('');
+            }
             box.classList.remove('hidden');
             box.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
                 <button onclick="toggleSuggest()" aria-expanded="${suggestOpen}" class="w-full flex items-center justify-between gap-2 px-3.5 py-3 text-left">
-                    <span class="flex items-center gap-2 min-w-0"><span class="text-brand-400">${ic('sparkles', 'w-4 h-4')}</span><span class="min-w-0"><span class="block text-[11px] font-bold uppercase tracking-wide text-brand-400">Para completar tu día</span><span class="block text-[11px] text-slate-400">Faltan ${r0(rem.kcal)} kcal · ${Math.max(0, r0(rem.pro))} g prot</span></span></span>
+                    <span class="flex items-center gap-2 min-w-0"><span class="text-brand-400">${ic('sparkles', 'w-4 h-4')}</span><span class="min-w-0"><span class="block text-[11px] font-bold uppercase tracking-wide text-brand-400">Para completar tu día</span><span class="block text-[11px] text-slate-400">Faltan ${r0(rem.kcal)} kcal · ${Math.max(0, r0(rem.pro))} g prot · ${info.meals.length} ${info.meals.length === 1 ? 'toma' : 'tomas'} por delante</span></span></span>
                     <span class="text-slate-500 transition-transform duration-200 ${suggestOpen ? 'rotate-90' : ''}">${ic('chevron', 'w-4 h-4')}</span>
                 </button>
-                ${suggestOpen ? `<div class="px-3.5 pb-3.5 space-y-2 border-t border-slate-800/80 pt-3">
-                ${suggestions.map((s, i) => `<div class="flex items-center gap-2.5">
-                    ${thumbHtml(s.f, s.f.name, 'w-10 h-10', 'text-lg')}
-                    <div class="flex-1 min-w-0"><div class="text-[13px] font-semibold truncate text-ink">${esc(s.f.name)}</div>
-                    <div class="text-[11px] text-slate-400">${s.portion ? fmtQty(s.portion.qty) + ' × ' + esc(s.portion.label) + ' (' + r0(s.g) + ' g)' : r0(s.g) + ' g'} · ${r0(s.kcal)} kcal · <span class="text-rose-400">P ${r0(s.pro)}</span></div></div>
-                    <button onclick="addSuggestion(${i})" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-brand-500/20 text-brand-400 text-[11px] font-bold">+ ${ml.label}</button></div>`).join('')}
-                </div>` : ''}
+                ${suggestOpen ? `<div class="px-3.5 pb-3.5 space-y-3 border-t border-slate-800/80 pt-3">${body}</div>` : ''}
             </div>`;
         }
-        function addSuggestion(i) {
-            const s = suggestions[i]; if (!s) return;
-            const meal = suggestMealId(), f = s.f, k = s.g / 100;
-            const item = { uid: newUid(), foodId: f.id, meal, name: f.name, grams: s.g, status: 'planned', kcal: f.kcal * k, pro: f.pro * k, carb: f.carb * k, fat: f.fat * k };
-            if (s.portion) item.portion = s.portion;
-            appLogs[selectedDate].items.push(item);
-            f.lastUsed = Date.now(); saveData(); triggerHaptic('success'); renderDiary();
-            toast(`Añadido a ${MEAL_TYPES.find(m => m.id === meal).label.toLowerCase()} como planificado`);
+        function addCombo(mealId, i) {
+            const o = (comboCache[mealId] || [])[i]; if (!o) return;
+            ensureDayExists(selectedDate);
+            o.entries.forEach(e => {
+                const f = e.food, k = e.grams / 100;
+                const item = { uid: newUid(), foodId: f.id, meal: mealId, name: f.name, grams: e.grams, status: 'planned', kcal: f.kcal * k, pro: f.pro * k, carb: f.carb * k, fat: f.fat * k };
+                if (e.q && e.label) item.portion = { qty: e.q, label: e.label };
+                appLogs[selectedDate].items.push(item); f.lastUsed = Date.now();
+            });
+            saveData(); triggerHaptic('success'); renderDiary();
+            toast(`Añadido a ${MEAL_TYPES.find(m => m.id === mealId).label.toLowerCase()} como planificado`);
         }
-
 
         /* =====================================================
            RECETAS
@@ -2814,6 +2879,71 @@ Falafel|333|13|32|18|unidad=17`;
             });
             saveData(); triggerHaptic('success'); closeCalc(); renderDiary();
             toast(`${n} alimento${n === 1 ? '' : 's'} añadido${n === 1 ? '' : 's'} como planificado${n === 1 ? '' : 's'}`);
+        }
+        /* ---- Calculadora dentro de cada toma ---- */
+        const solverMax = f => f.kcal >= 500 ? 60 : f.kcal >= 300 ? 250 : 800;
+        function snapGrams(g, unitG) {
+            if (unitG > 0) { const q = Math.max(0.5, Math.round(g / unitG * 2) / 2); return { g: q * unitG, q }; }
+            return { g: g < 30 ? Math.max(5, Math.round(g)) : Math.max(5, Math.round(g / 5) * 5) };
+        }
+        let mealCalc = null;
+        function openMealCalc(mealId) {
+            const items = appLogs[selectedDate].items.filter(i => i.meal === mealId);
+            if (!items.some(i => i.status === 'planned')) { toast('Añade alimentos como planificados a esta toma y vuelve a pulsar la calculadora'); return; }
+            mealCalc = { mealId, locks: {} };
+            runMealCalc();
+            openModal('mealCalcModal');
+        }
+        function mealCalcLock(uid) { mealCalc.locks[uid] = !mealCalc.locks[uid]; runMealCalc(); }
+        function runMealCalc() {
+            try { runMealCalcInner(); } catch (e) { $('mealCalcBody').innerHTML = `<div class="bg-amber-500/10 border border-amber-500/40 text-amber-400 rounded-xl p-3 text-xs font-semibold">No se pudo calcular: ${esc(e && e.message ? e.message : String(e))}</div>`; }
+        }
+        function runMealCalcInner() {
+            const mealId = mealCalc.mealId, m = MEAL_TYPES.find(x => x.id === mealId);
+            const items = appLogs[selectedDate].items.filter(i => i.meal === mealId);
+            const b = mealBudgetFor(selectedDate, mealId), eaten = dayTotals({ items }).eaten;
+            const need = { kcal: b.kcal - eaten.kcal, pro: b.pro - eaten.pro, carb: b.carb - eaten.carb, fat: b.fat - eaten.fat };
+            const entries = [];
+            items.filter(i => i.status === 'planned').forEach(it => {
+                const f = it.foodId ? foodsDB.find(x => x.id === it.foodId) : null;
+                if (!f || it.quick || !(it.grams > 0)) { need.kcal -= it.kcal; need.pro -= it.pro; need.carb -= it.carb; need.fat -= it.fat; return; }
+                entries.push({ it, food: f, fixed: mealCalc.locks[it.uid] ? it.grams : 0, prior: Math.max(10, it.grams), max: solverMax(f), unitG: it.portion && it.portion.qty > 0 ? it.grams / it.portion.qty : 0 });
+            });
+            const phase = dayPhase(appLogs[selectedDate]);
+            $('mealCalcTitle').innerHTML = `${ic('calc', 'w-5 h-5')} ${m.label}: calcular cantidades`;
+            let h = `<div class="bg-slate-800/60 rounded-xl p-3 text-xs"><div class="text-[10px] uppercase font-bold text-slate-400 mb-0.5">Previsto en esta toma (${(PHASE_LABEL[phase] || phase).toLowerCase()})</div>
+                <div class="text-sm font-extrabold text-ink">${r0(b.kcal)} kcal</div><div><span class="text-rose-400">P ${r0(b.pro)} g</span> · <span class="text-amber-400">C ${r0(b.carb)} g</span> · <span class="text-violet-400">G ${r0(b.fat)} g</span></div>
+                ${eaten.kcal > 0 ? `<div class="text-slate-400 mt-1">Ya comido aquí: ${r0(eaten.kcal)} kcal</div>` : ''}</div>`;
+            if (need.kcal <= 30) { mealCalc.rows = null; $('mealCalcBody').innerHTML = h + '<div class="bg-amber-500/10 border border-amber-500/40 text-amber-400 rounded-xl p-3 text-xs font-semibold">Esta toma ya cubre lo previsto, no queda nada por repartir.</div>'; return; }
+            if (!entries.length) { mealCalc.rows = null; $('mealCalcBody').innerHTML = h + '<div class="text-xs text-slate-400">Los alimentos planificados de esta toma no se pueden recalcular (entradas rápidas o sin datos).</div>'; return; }
+            solveQuantities(entries, need);
+            entries.forEach(e => { const s = snapGrams(e.fixed > 0 ? e.fixed : e.grams, e.unitG); e.grams = s.g; e.q = s.q; });
+            const tot = { kcal: 0, pro: 0, carb: 0, fat: 0 };
+            entries.forEach(e => { const k = e.grams / 100; tot.kcal += e.food.kcal * k; tot.pro += e.food.pro * k; tot.carb += e.food.carb * k; tot.fat += e.food.fat * k; });
+            mealCalc.rows = entries;
+            const diff = (a, bb) => { const d = Math.round(a - bb); return `<span class="${Math.abs(d) <= Math.max(5, Math.abs(bb) * 0.08) ? 'text-emerald-400' : 'text-amber-400'}">${d > 0 ? '+' : ''}${d}</span>`; };
+            h += '<div class="border border-slate-800 rounded-xl overflow-hidden">' + entries.map(e => {
+                const lk = !!mealCalc.locks[e.it.uid], now = e.q ? `${fmtQty(e.q)} × ${esc(e.it.portion.label)}` : '';
+                return `<div class="flex items-center gap-2 px-3 py-2 border-t border-slate-800/70 first:border-t-0 text-sm">
+                    <div class="flex-1 min-w-0"><div class="text-ink truncate">${esc(e.food.name)}</div><div class="text-[11px] text-slate-400">antes ${r0(e.it.grams)} g</div></div>
+                    <div class="text-right shrink-0"><div class="font-extrabold text-brand-400">${r0(e.grams)} g</div>${now ? `<div class="text-[10px] text-slate-400">${now}</div>` : ''}</div>
+                    <button onclick="mealCalcLock('${e.it.uid}')" class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-lg ${lk ? 'bg-amber-500/20 text-amber-400' : 'bg-slate-800 text-slate-400'}">${lk ? 'Fijado' : 'Fijar'}</button></div>`;
+            }).join('') + '</div>';
+            h += `<div class="bg-slate-800/60 rounded-xl p-3 text-xs space-y-0.5"><div class="font-bold text-ink">Total de la toma: ${r0(eaten.kcal + tot.kcal)} kcal</div>
+                <div>Kcal ${diff(tot.kcal, need.kcal)} · <span class="text-rose-400">P</span> ${diff(tot.pro, need.pro)} · <span class="text-amber-400">C</span> ${diff(tot.carb, need.carb)} · <span class="text-violet-400">G</span> ${diff(tot.fat, need.fat)} <span class="text-slate-500">(diferencia con lo previsto)</span></div>
+                <div class="text-slate-500">«Fijar» mantiene un alimento en su cantidad actual y recalcula el resto. Si algo sale muy descuadrado, prueba a añadir otro alimento.</div></div>
+                <button onclick="applyMealCalc()" class="w-full py-3 bg-brand-600 text-white font-bold rounded-xl text-sm">Aplicar cantidades</button>`;
+            $('mealCalcBody').innerHTML = h;
+        }
+        function applyMealCalc() {
+            if (!mealCalc || !mealCalc.rows) return;
+            mealCalc.rows.forEach(e => {
+                const it = e.it, k = e.grams / it.grams, f = e.food, g = e.grams / 100;
+                if (it.portion && e.q) it.portion.qty = e.q;
+                it.grams = e.grams; it.kcal = f.kcal * g; it.pro = f.pro * g; it.carb = f.carb * g; it.fat = f.fat * g;
+            });
+            saveData(); triggerHaptic('success'); closeModal('mealCalcModal'); renderDiary();
+            toast('Cantidades aplicadas');
         }
         let swipeAt = 0;
         function rowTap(e, uid) {
@@ -4251,8 +4381,7 @@ Falafel|333|13|32|18|unidad=17`;
                 if (selectedDate === todayStr() && settings.carryNotified !== selectedDate) { settings.carryNotified = selectedDate; saveData(); toast(msg); }
             } else if (selectedDate === todayStr()) {
                 const m = dayMetrics(selectedDate), s = computeStreaks(), h = new Date().getHours();
-                if (m && m.kcalOk) { msg = '¡Objetivo de calorías cumplido hoy! Buen trabajo.'; }
-                else if (s.log.cur >= 3) { msg = `Llevas ${s.log.cur} días seguidos registrando. ¡No cortes la racha!`; icn = 'flame'; cls = 'text-amber-400'; }
+                if (s.log.cur >= 3) { msg = `Llevas ${s.log.cur} días seguidos registrando. ¡No cortes la racha!`; icn = 'flame'; cls = 'text-amber-400'; }
                 else if (m && h >= 16 && m.tp - m.pro > 20) { msg = `Te faltan ${r0(m.tp - m.pro)} g de proteína para tu objetivo.`; icn = 'bolt'; cls = 'text-rose-400'; }
                 else if (h >= 18 && (dayData.water || 0) < (settings.waterGoal || 2000) * 0.5) { msg = `Aún te faltan ${r0((settings.waterGoal || 2000) - (dayData.water || 0))} ml de agua hoy.`; icn = 'droplet'; cls = 'text-water'; }
             }
