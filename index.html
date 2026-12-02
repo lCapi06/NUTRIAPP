@@ -342,7 +342,6 @@
             </div>
 
             <div id="insightCard" class="hidden"></div>
-            <div id="suggestCard" class="hidden"></div>
             <div id="mealsContainer" class="space-y-3"></div>
             <div id="waterCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center gap-3">
                 <div class="w-11 h-11 rounded-xl bg-water/15 flex items-center justify-center text-xl shrink-0 text-water"><i data-ic="droplet" class="w-6 h-6"></i></div>
@@ -903,7 +902,7 @@
                     <option value="burn">Objetivo según lo quemado (quemadas + margen de la fase)</option>
                 </select>
                 <div id="burnBox" class="hidden space-y-2">
-                    <div class="text-[11px] text-slate-400">Margen sobre lo quemado en cada fase (kcal; negativo = déficit). Los macros se reescalan en proporción a las kcal del día.</div>
+                    <div class="text-[11px] text-slate-400">Margen sobre lo quemado en cada fase (kcal; negativo = déficit). Los macros (proteína, hidratos y grasa) no cambian: son los de «Objetivos por fase» para entreno y descanso.</div>
                     <div class="grid grid-cols-3 gap-2">
                         <div><label class="text-[10px] text-slate-400 block mb-0.5">Déficit</label><input type="number" id="setMarginDef" inputmode="numeric" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-center font-bold text-ink"></div>
                         <div><label class="text-[10px] text-slate-400 block mb-0.5">Mantenim.</label><input type="number" id="setMarginMan" inputmode="numeric" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-center font-bold text-ink"></div>
@@ -1301,8 +1300,7 @@
             const snap = getSnap(dateStr), b = snap[train ? 'train' : 'rest'];
             const bi = burnInfo(dateStr);
             if (!bi) return b;
-            const k = b.kcal > 0 ? bi.kcal / b.kcal : 1;
-            return { kcal: bi.kcal, pro: r0(b.pro * k), carb: r0(b.carb * k), fat: r0(b.fat * k) };
+            return { kcal: bi.kcal, pro: b.pro, carb: b.carb, fat: b.fat };
         }
         // Estimación del gasto sin dato del reloj: media de tus últimos días reales del mismo tipo (entreno/descanso); si hay pocos, el valor de Ajustes.
         function estBurn(dateStr, train, snap) {
@@ -2807,7 +2805,7 @@ Falafel|333|13|32|18|unidad=17`;
                 else free.push(e);
             });
             if (!free.length) return;
-            const W = { p: 1.5, c: 1, f: 1, k: 0.5 }, lam = 0.02;
+            const W = { p: 12, c: 1.5, f: 0.8, k: 0.15 }, lam = 0.02;
             const col = e => ({ p: 4 * e.food.pro / 100, c: 4 * e.food.carb / 100, f: 9 * e.food.fat / 100, k: e.food.kcal / 100 });
             const cols = free.map(col);
             const x = free.map(e => Math.min(e.max, e.prior));
@@ -2914,6 +2912,7 @@ Falafel|333|13|32|18|unidad=17`;
             let h = `<div class="bg-slate-800/60 rounded-xl p-3 text-xs"><div class="text-[10px] uppercase font-bold text-slate-400 mb-0.5">Previsto en esta toma (${(PHASE_LABEL[phase] || phase).toLowerCase()})</div>
                 <div class="text-sm font-extrabold text-ink">${r0(b.kcal)} kcal</div><div><span class="text-rose-400">P ${r0(b.pro)} g</span> · <span class="text-amber-400">C ${r0(b.carb)} g</span> · <span class="text-violet-400">G ${r0(b.fat)} g</span></div>
                 ${eaten.kcal > 0 ? `<div class="text-slate-400 mt-1">Ya comido aquí: ${r0(eaten.kcal)} kcal</div>` : ''}</div>`;
+            need.kcal = 4 * need.pro + 4 * need.carb + 9 * need.fat; // los macros mandan; las kcal salen de ellos
             if (need.kcal <= 30) { mealCalc.rows = null; $('mealCalcBody').innerHTML = h + '<div class="bg-amber-500/10 border border-amber-500/40 text-amber-400 rounded-xl p-3 text-xs font-semibold">Esta toma ya cubre lo previsto, no queda nada por repartir.</div>'; return; }
             if (!entries.length) { mealCalc.rows = null; $('mealCalcBody').innerHTML = h + '<div class="text-xs text-slate-400">Los alimentos planificados de esta toma no se pueden recalcular (entradas rápidas o sin datos).</div>'; return; }
             solveQuantities(entries, need);
