@@ -289,8 +289,10 @@
                         <div>
                             <div class="text-[10px] uppercase tracking-wide text-slate-400 font-semibold">Balance</div>
                             <div id="netKcalDisplay" class="text-lg font-extrabold text-slate-300 leading-tight">–</div>
+                            <div id="tefNote" class="text-[10px] text-slate-500 leading-tight"></div>
                         </div>
                     </div>
+                    <div id="weekBalLine" class="hidden mt-2 text-[11px] text-slate-400"></div>
                 </div>
 
                 <div id="plannedRow" class="hidden mt-3 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-400 font-semibold"></div>
@@ -916,6 +918,16 @@
                     </div>
                 </div>
             </div>
+            <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-1.5">
+                <h4 class="text-xs font-bold uppercase text-slate-400"><i data-ic="flame" class="w-4 h-4"></i> Efecto térmico de los alimentos (TEF)</h4>
+                <label class="flex items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" id="setTefOn"> Tener en cuenta el TEF</label>
+                <div class="text-[11px] text-slate-400">Digerir gasta energía y el reloj no lo mide. Se resta de lo que comes en el balance y, en el modo «según lo quemado», se suma al objetivo el TEF de tus macros. Porcentaje de las kcal de cada macro que se gasta:</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div><label class="text-[10px] text-slate-400 block mb-0.5">Proteína %</label><input type="number" id="setTefP" inputmode="decimal" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-center font-bold text-ink"></div>
+                    <div><label class="text-[10px] text-slate-400 block mb-0.5">Hidratos %</label><input type="number" id="setTefC" inputmode="decimal" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-center font-bold text-ink"></div>
+                    <div><label class="text-[10px] text-slate-400 block mb-0.5">Grasa %</label><input type="number" id="setTefF" inputmode="decimal" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-center font-bold text-ink"></div>
+                </div>
+            </div>
             <div class="hidden">
             <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-2.5">
                 <h4 class="text-xs font-bold uppercase text-slate-400"><i data-ic="watch" class="w-4 h-4"></i> Uso del gasto del Watch</h4>
@@ -1321,7 +1333,32 @@
             const real = log && num(log.watchBurn) > 0;
             const burn = real ? num(log.watchBurn) : estBurn(dateStr, train, snap);
             if (burn <= 0) return null;
-            return { kcal: Math.max(0, r0(burn + num(snap.margin))), burn, estimated: !real, margin: num(snap.margin) };
+            const bt = snap[train ? 'train' : 'rest'], tef = r0(tefOf(bt));
+            return { kcal: Math.max(0, r0(burn + num(snap.margin) + tef)), burn, estimated: !real, margin: num(snap.margin), tef };
+        }
+        // Efecto térmico de los alimentos (TEF): kcal que gasta el cuerpo al digerir (proteína ~25 %, hidratos ~8 %, grasa ~2 % de sus kcal; editable en Ajustes).
+        function tefOf(m) {
+            if (settings.tefOn === false) return 0;
+            const p = num(settings.tefP, 25), c = num(settings.tefC, 8), f = num(settings.tefF, 2);
+            return (4 * num(m.pro) * p + 4 * num(m.carb) * c + 9 * num(m.fat) * f) / 100;
+        }
+        // Balance acumulado de la semana (L-D) de un día: comido − quemado − TEF de lo comido. Hoy solo cuenta si ya tiene el gasto real del reloj.
+        function weekBalance(dateStr) {
+            const today = todayStr(), dow = (new Date(dateStr + 'T12:00:00').getDay() + 6) % 7, mon = shiftDate(dateStr, -dow);
+            let bal = 0, days = 0, est = 0, goal = 0;
+            for (let i = 0; i < 7; i++) {
+                const d = shiftDate(mon, i), log = appLogs[d];
+                if (d > today || !log) continue;
+                const { eaten } = dayTotals(log);
+                if (eaten.kcal <= 0) continue;
+                const train = !!log.isTrainingDay, real = num(log.watchBurn) > 0;
+                if (d === today && !real) continue;
+                const burn = real ? num(log.watchBurn) : estBurn(d, train, getSnap(d));
+                if (!(burn > 0)) continue;
+                bal += eaten.kcal - burn - tefOf(eaten); days++; if (!real) est++;
+                const sn = getSnap(d); if (sn.mode === 'burn') goal += num(sn.margin);
+            }
+            return { bal: r0(bal), days, est, goal: r0(goal), burnMode: settings.targetMode === 'burn' };
         }
         // Deuda de kcal/macros según la fase de cada día (ventana de 10 días, solo días ya terminados):
         //  - Déficit y superávit: lo que te falta para el objetivo se suma a los días siguientes.
@@ -1605,7 +1642,14 @@
             const watch = dayData.watchBurn;
             $('watchBurnInput').value = watch || '';
             $('watchDisplay').textContent = watch ? r0(watch) : '–';
-            $('netKcalDisplay').textContent = watch ? signed(eatenKcal - r0(watch)) : eatenKcal;
+            const tefEaten = tefOf(eaten);
+            $('netKcalDisplay').textContent = watch ? signed(eatenKcal - r0(watch) - r0(tefEaten)) : eatenKcal;
+            { const tn = $('tefNote'); tn.textContent = watch && tefEaten > 0 ? `incluye TEF −${r0(tefEaten)}` : ''; }
+            { const wb = weekBalance(selectedDate), el = $('weekBalLine');
+              if (wb.days > 0) {
+                  el.classList.remove('hidden');
+                  el.innerHTML = `Semana (${wb.days} ${wb.days === 1 ? 'día' : 'días'}): <b class="${wb.bal > 0 ? 'text-amber-500' : 'text-emerald-500'}">${signed(wb.bal)} kcal</b> de balance acumulado${wb.burnMode && wb.goal ? ` · objetivo ${signed(wb.goal)}` : ''}${wb.est ? ` · ${wb.est} con gasto estimado` : ''}`;
+              } else el.classList.add('hidden'); }
 
             // Anillo
             const diffKcal = targetKcal - eatenKcal;
@@ -3920,6 +3964,8 @@ Falafel|333|13|32|18|unidad=17`;
             $('setTargetMode').value = settings.targetMode === 'burn' ? 'burn' : 'fixed';
             { const mg = settings.burnMargin || {}; $('setMarginDef').value = num(mg.deficit, -200); $('setMarginMan').value = num(mg.maintenance, 0); $('setMarginSur').value = num(mg.surplus, 200); }
             $('setEstAuto').checked = settings.burnEstAuto !== false;
+            $('setTefOn').checked = settings.tefOn !== false;
+            $('setTefP').value = num(settings.tefP, 25); $('setTefC').value = num(settings.tefC, 8); $('setTefF').value = num(settings.tefF, 2);
             $('setEstTrain').value = settings.burnEstTrain || ''; $('setEstRest').value = settings.burnEstRest || '';
             toggleBurnBox();
             renderSettingsForm();
@@ -4007,6 +4053,8 @@ Falafel|333|13|32|18|unidad=17`;
             settings.targetMode = $('setTargetMode').value === 'burn' ? 'burn' : 'fixed';
             settings.burnMargin = { deficit: num($('setMarginDef').value, -200), maintenance: num($('setMarginMan').value, 0), surplus: num($('setMarginSur').value, 200) };
             settings.burnEstAuto = $('setEstAuto').checked;
+            settings.tefOn = $('setTefOn').checked;
+            settings.tefP = num($('setTefP').value, 25); settings.tefC = num($('setTefC').value, 8); settings.tefF = num($('setTefF').value, 2);
             settings.burnEstTrain = num($('setEstTrain').value) || 3000; settings.burnEstRest = num($('setEstRest').value) || 2500;
             settings.watchMode = $('setWatchMode').value;
             settings.watchRefTrain = $('setWatchRefTrain').value;
