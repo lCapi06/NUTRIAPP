@@ -273,10 +273,10 @@
 
                     <div class="flex-1 grid grid-cols-2 gap-x-3 gap-y-3">
                         <div>
-                            <div class="text-[10px] uppercase tracking-wide text-slate-400 font-semibold">Kcal objetivo</div>
+                            <div class="flex items-center gap-1 text-[10px] uppercase tracking-wide text-slate-400 font-semibold"><span>Kcal objetivo</span><button id="targetInfoBtn" onclick="openTargetInfo()" class="hidden w-5 h-5 -my-1 rounded-full bg-brand-500/15 text-brand-400 items-center justify-center" aria-label="Cómo se calcula el objetivo"><i data-ic="watch" class="w-3 h-3"></i></button></div>
                             <div id="targetKcal" class="text-lg font-extrabold text-ink leading-tight">0</div>
-                            <div id="targetCarry" class="hidden text-[10px] font-bold"></div>
-                            <div id="targetAdj" class="hidden text-[10px] text-brand-400 font-semibold"><i data-ic="watch" class="w-3 h-3"></i> ajustado</div>
+                            <div id="targetTef" class="hidden text-[10px] text-slate-400 font-semibold leading-tight whitespace-nowrap"></div>
+                            <div id="targetCarry" class="hidden text-[10px] font-bold leading-tight whitespace-nowrap"></div>
                         </div>
                         <div>
                             <div class="text-[10px] uppercase tracking-wide text-slate-400 font-semibold">Kcal consumidas</div>
@@ -484,6 +484,15 @@
     </main>
 
     <!-- ===== MODAL: CALCULAR CANTIDADES ===== -->
+    <div id="targetInfoModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-5" onclick="if(event.target===this) closeModal('targetInfoModal')">
+        <div class="sheet bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-4 space-y-3">
+            <div class="flex justify-between items-start">
+                <h3 class="text-sm font-bold text-ink flex items-center gap-2"><i data-ic="watch" class="w-4 h-4 text-brand-400"></i> Cómo se calcula tu objetivo</h3>
+                <button onclick="closeModal('targetInfoModal')" class="text-slate-400" aria-label="Cerrar"><i data-ic="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="targetInfoBody" class="space-y-2"></div>
+        </div>
+    </div>
     <div id="mealCalcModal" class="modal fixed inset-0 bg-black/80 z-50 hidden items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('mealCalcModal')">
         <div class="sheet bg-slate-900 border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
             <div class="sheet-handle sm:hidden"><i></i></div>
@@ -928,6 +937,11 @@
                     <div><label class="text-[10px] text-slate-400 block mb-0.5">Grasa %</label><input type="number" id="setTefF" inputmode="decimal" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-center font-bold text-ink"></div>
                 </div>
             </div>
+            <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-1.5">
+                <h4 class="text-xs font-bold uppercase text-slate-400"><i data-ic="target" class="w-4 h-4"></i> Objetivo semanal de balance</h4>
+                <div class="text-[11px] text-slate-400">Kcal de balance acumulado que quieres alcanzar en la semana (negativo = déficit). Aparece en la frase bajo el resumen del día.</div>
+                <input type="number" id="setWeekGoal" inputmode="numeric" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-center font-bold text-ink">
+            </div>
             <div class="hidden">
             <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-2.5">
                 <h4 class="text-xs font-bold uppercase text-slate-400"><i data-ic="watch" class="w-4 h-4"></i> Uso del gasto del Watch</h4>
@@ -1317,13 +1331,15 @@
         // Estimación del gasto sin dato del reloj: media de tus últimos días reales del mismo tipo (entreno/descanso); si hay pocos, el valor de Ajustes.
         function estBurn(dateStr, train, snap) {
             const manual = num(train ? snap.estTrain : snap.estRest);
+            estBurn.src = 'manual';
             if (settings.burnEstAuto === false) return manual;
             const v = [];
             Object.keys(appLogs).sort().reverse().forEach(d => {
                 const l = appLogs[d];
                 if (v.length < 14 && d < dateStr && l && num(l.watchBurn) > 0 && !!l.isTrainingDay === train) v.push(num(l.watchBurn));
             });
-            return v.length >= 3 ? r0(v.reduce((a, b) => a + b, 0) / v.length) : manual;
+            if (v.length >= 3) { estBurn.src = 'auto'; return r0(v.reduce((a, b) => a + b, 0) / v.length); }
+            return manual;
         }
         // Modo "objetivo según lo quemado": kcal quemadas (reloj o estimación del tipo de día) + margen de la fase.
         function burnInfo(dateStr) {
@@ -1334,7 +1350,24 @@
             const burn = real ? num(log.watchBurn) : estBurn(dateStr, train, snap);
             if (burn <= 0) return null;
             const bt = snap[train ? 'train' : 'rest'], tef = r0(tefOf(bt));
-            return { kcal: Math.max(0, r0(burn + num(snap.margin) + tef)), burn, estimated: !real, margin: num(snap.margin), tef };
+            return { kcal: Math.max(0, r0(burn + num(snap.margin) + tef)), burn, estimated: !real, margin: num(snap.margin), tef, src: real ? 'real' : estBurn.src, train };
+        }
+        function openTargetInfo() {
+            const bi = burnInfo(selectedDate); if (!bi) return;
+            const cr = carryIn(selectedDate), carry = cr ? r0(cr.kcal) : 0, tipo = bi.train ? 'entreno' : 'descanso';
+            const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+            const row = (l, v, c) => `<div class="flex justify-between py-1.5 border-t border-slate-800/70 first:border-t-0"><span class="text-slate-300">${l}</span><span class="font-bold ${c || 'text-ink'}">${v}</span></div>`;
+            const why = bi.estimated
+                ? `Aún no has apuntado las kcal quemadas de este día, así que se usa una <b>estimación</b> para un día de ${tipo}: ${bi.src === 'auto' ? `la media de tus últimos días reales de ${tipo}` : `el valor que pusiste en Ajustes`}. En cuanto las apuntes, el objetivo se recalcula con el dato real del reloj.`
+                : 'Usa las kcal quemadas reales que has apuntado de este día.';
+            $('targetInfoBody').innerHTML = `<div class="text-xs bg-slate-800/60 rounded-xl px-3 py-1 divide-y divide-slate-800">
+                ${row(bi.estimated ? `Quemadas (estimadas)` : 'Quemadas (reloj)', r0(bi.burn), bi.estimated ? 'text-amber-500' : 'text-brand-400')}
+                ${row('Margen de la fase', sg(r0(bi.margin)))}
+                ${bi.tef > 0 ? row('TEF de tus macros objetivo', sg(bi.tef)) : ''}
+                ${carry ? row('Traspaso de días anteriores', sg(carry), carry > 0 ? 'text-amber-500' : 'text-sky-500') : ''}
+                ${row('<b>Kcal objetivo</b>', `<b>${bi.kcal + carry}</b>`, 'text-brand-400')}
+            </div><p class="text-[11px] text-slate-400 leading-snug">${why}</p>`;
+            openModal('targetInfoModal');
         }
         // Efecto térmico de los alimentos (TEF): kcal que gasta el cuerpo al digerir (proteína ~25 %, hidratos ~8 %, grasa ~2 % de sus kcal; editable en Ajustes).
         function tefOf(m) {
@@ -1356,9 +1389,8 @@
                 const burn = real ? num(log.watchBurn) : estBurn(d, train, getSnap(d));
                 if (!(burn > 0)) continue;
                 bal += eaten.kcal - burn - tefOf(eaten); days++; if (!real) est++;
-                const sn = getSnap(d); if (sn.mode === 'burn') goal += num(sn.margin);
             }
-            return { bal: r0(bal), days, est, goal: r0(goal), burnMode: settings.targetMode === 'burn' };
+            return { bal: r0(bal), days, est, goal: num(settings.weekGoal, -1400) };
         }
         // Deuda de kcal/macros según la fase de cada día (ventana de 10 días, solo días ya terminados):
         //  - Déficit y superávit: lo que te falta para el objetivo se suma a los días siguientes.
@@ -1631,11 +1663,14 @@
 
             // Cifras
             $('targetKcal').textContent = targetKcal;
-            $('targetAdj').classList.toggle('hidden', !eff.adjusted);
-            if (eff.adjusted) $('targetAdj').innerHTML = ic('watch', 'w-3 h-3') + (eff.estimated ? ' estimado (sin dato del reloj)' : ' según lo quemado');
+            { const ib = $('targetInfoBtn'), bi0 = burnInfo(selectedDate);
+              ib.classList.toggle('hidden', !bi0); ib.classList.toggle('flex', !!bi0);
+              ib.className = ib.className.replace(/text-(brand|amber)-\d+/, bi0 && bi0.estimated ? 'text-amber-500' : 'text-brand-400');
+              const tt = $('targetTef');
+              if (bi0 && bi0.tef > 0) { tt.classList.remove('hidden'); tt.textContent = (bi0.kcal - bi0.tef) + ' + ' + bi0.tef + ' TEF'; } else tt.classList.add('hidden'); }
             { const bi = burnInfo(selectedDate); $('watchBurnInput').placeholder = bi && bi.estimated ? 'est. ' + r0(bi.burn) : 'kcal'; }
             { const tc = $('targetCarry'), cr = carryIn(selectedDate);
-              if (cr && Math.abs(cr.kcal) >= 1) { const b0 = getDayTarget(selectedDate, true).kcal; tc.textContent = b0 + (cr.kcal > 0 ? ' + ' : ' − ') + Math.abs(cr.kcal) + ' traspaso'; tc.className = 'text-[10px] font-bold ' + (cr.kcal > 0 ? 'text-amber-500' : 'text-sky-500'); }
+              if (cr && Math.abs(cr.kcal) >= 1) { tc.textContent = (cr.kcal > 0 ? '+' : '−') + Math.abs(cr.kcal) + ' traspaso'; tc.className = 'text-[10px] font-bold ' + (cr.kcal > 0 ? 'text-amber-500' : 'text-sky-500'); }
               else tc.classList.add('hidden');
               if (cr && Math.abs(cr.kcal) >= 1) tc.classList.remove('hidden'); }
             animateNum($('totalKcal'), eatenKcal);
@@ -1648,7 +1683,7 @@
             { const wb = weekBalance(selectedDate), el = $('weekBalLine');
               if (wb.days > 0) {
                   el.classList.remove('hidden');
-                  el.innerHTML = `Semana (${wb.days} ${wb.days === 1 ? 'día' : 'días'}): <b class="${wb.bal > 0 ? 'text-amber-500' : 'text-emerald-500'}">${signed(wb.bal)} kcal</b> de balance acumulado${wb.burnMode && wb.goal ? ` · objetivo ${signed(wb.goal)}` : ''}${wb.est ? ` · ${wb.est} con gasto estimado` : ''}`;
+                  el.innerHTML = `Semana (${wb.days} ${wb.days === 1 ? 'día' : 'días'}): <b class="${wb.bal > 0 ? 'text-amber-500' : 'text-emerald-500'}">${signed(wb.bal)} kcal</b> de balance acumulado · objetivo ${signed(wb.goal)}${wb.est ? ` · ${wb.est} con gasto estimado` : ''}`;
               } else el.classList.add('hidden'); }
 
             // Anillo
@@ -3965,6 +4000,7 @@ Falafel|333|13|32|18|unidad=17`;
             { const mg = settings.burnMargin || {}; $('setMarginDef').value = num(mg.deficit, -200); $('setMarginMan').value = num(mg.maintenance, 0); $('setMarginSur').value = num(mg.surplus, 200); }
             $('setEstAuto').checked = settings.burnEstAuto !== false;
             $('setTefOn').checked = settings.tefOn !== false;
+            $('setWeekGoal').value = num(settings.weekGoal, -1400);
             $('setTefP').value = num(settings.tefP, 25); $('setTefC').value = num(settings.tefC, 8); $('setTefF').value = num(settings.tefF, 2);
             $('setEstTrain').value = settings.burnEstTrain || ''; $('setEstRest').value = settings.burnEstRest || '';
             toggleBurnBox();
@@ -4054,6 +4090,7 @@ Falafel|333|13|32|18|unidad=17`;
             settings.burnMargin = { deficit: num($('setMarginDef').value, -200), maintenance: num($('setMarginMan').value, 0), surplus: num($('setMarginSur').value, 200) };
             settings.burnEstAuto = $('setEstAuto').checked;
             settings.tefOn = $('setTefOn').checked;
+            { const wg = $('setWeekGoal').value; settings.weekGoal = wg === '' ? -1400 : num(wg, -1400); }
             settings.tefP = num($('setTefP').value, 25); settings.tefC = num($('setTefC').value, 8); settings.tefF = num($('setTefF').value, 2);
             settings.burnEstTrain = num($('setEstTrain').value) || 3000; settings.burnEstRest = num($('setEstRest').value) || 2500;
             settings.watchMode = $('setWatchMode').value;
