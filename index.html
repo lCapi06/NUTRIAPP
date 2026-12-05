@@ -253,7 +253,7 @@
                     <div class="flex items-center gap-1.5">
                         <span class="text-xs text-slate-400"><i data-ic="watch" class="w-4 h-4"></i></span>
                         <input type="number" inputmode="numeric" id="watchBurnInput" onchange="saveWatchBurn()" placeholder="kcal" aria-label="Kcal quemadas"
-                            class="w-[5.5rem] bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-right font-bold text-brand-400 focus:outline-none focus:border-brand-500">
+                            class="w-[6.5rem] bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-right font-bold text-brand-400 focus:outline-none focus:border-brand-500">
                     </div>
                 </div>
 
@@ -292,8 +292,8 @@
                             <div id="tefNote" class="text-[10px] text-slate-500 leading-tight"></div>
                         </div>
                     </div>
-                    <div id="weekBalLine" class="hidden mt-2 text-[11px] text-slate-400"></div>
                 </div>
+                <div id="weekBalLine" class="hidden mt-2.5 text-[11px] text-slate-400 leading-snug"></div>
 
                 <div id="plannedRow" class="hidden mt-3 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-400 font-semibold"></div>
 
@@ -1635,7 +1635,7 @@
             if (eff.adjusted) $('targetAdj').innerHTML = ic('watch', 'w-3 h-3') + (eff.estimated ? ' estimado (sin dato del reloj)' : ' según lo quemado');
             { const bi = burnInfo(selectedDate); $('watchBurnInput').placeholder = bi && bi.estimated ? 'est. ' + r0(bi.burn) : 'kcal'; }
             { const tc = $('targetCarry'), cr = carryIn(selectedDate);
-              if (cr && Math.abs(cr.kcal) >= 1) { const b0 = getDayTarget(selectedDate, true).kcal; tc.textContent = b0 + (cr.kcal > 0 ? ' + ' : ' − ') + Math.abs(cr.kcal) + ' de días anteriores'; tc.className = 'text-[10px] font-bold ' + (cr.kcal > 0 ? 'text-amber-500' : 'text-sky-500'); }
+              if (cr && Math.abs(cr.kcal) >= 1) { const b0 = getDayTarget(selectedDate, true).kcal; tc.textContent = b0 + (cr.kcal > 0 ? ' + ' : ' − ') + Math.abs(cr.kcal) + ' traspaso'; tc.className = 'text-[10px] font-bold ' + (cr.kcal > 0 ? 'text-amber-500' : 'text-sky-500'); }
               else tc.classList.add('hidden');
               if (cr && Math.abs(cr.kcal) >= 1) tc.classList.remove('hidden'); }
             animateNum($('totalKcal'), eatenKcal);
